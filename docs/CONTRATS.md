@@ -181,6 +181,18 @@ export function capacitePeriode(personne: Personne, debut: IsoDate, fin: IsoDate
 export function heuresAffectation(a: Affectation, personne: Personne, ctx: ContexteCapacite): number; // total sur la période de l'affectation
 ```
 
+## 6 bis. Précisions tranchées en vague 0 (s'imposent à tous)
+
+- **Chemins** : tokens dans `core/mock/mock-tokens.ts` (`MOCK_LATENCE_MS` token d'injection, distinct de la constante du même nom dans `constantes.ts` ; `MOCK_ERREUR`). Contrats en kebab-case : `core/services/{crud,competence,profil,equipe,lieu,jour-ferie,personne,projet,phase,jalon,tache,baseline,rapport-hebdo,affectation,conge,saisie-temps,parametres,donnees-demo}.service.ts`.
+- **`EtatDb`** (exporté par `core/mock/mock-db.ts`) : `{ competences, profils, equipes, lieux, joursFeries, personnes, projets, phases, jalons, taches, baselines, rapportsHebdo, affectations, conges, saisiesTemps }` (tableaux) + `parametres: Parametres`.
+- **Vocabulaire** : congé « confirmé » du CDC = `approuve`, « provisoire » / « en attente » = `en_attente`.
+- **Notifications** : `NotificationService` s'appuie sur `MatSnackBar`.
+- **Confirmation** : composant partagé `shared/ui/confirmation-dialog.ts` (MatDialog) avec un message et deux boutons « Annuler » et « Confirmer » (libellé du bouton de confirmation paramétrable, « Confirmer » par défaut). Fonction utilitaire `confirmer(dialog, message, libelle?) : Observable<boolean>`.
+- **Bandeau de persistance** : affiché dans le shell quand `persistanceDisponible()` est false, avec le texte exact de F02.
+- **Dates** : `parseIso` / `versIso` en heure locale (pas UTC) ; `joursEntre(debut, fin)` renvoie `[]` si `debut > fin`.
+- **Navigation** : les liens de la barre latérale sont des `<a>` dans un élément `<nav>`, libellé dans le texte du lien ; `aria-current="page"` sur le lien actif.
+- **Jeu de démo** : lieux « France » (fériés FR) et au moins un second lieu ; équipes libres mais cohérentes avec les profils (ex. « Produit », « Delivery »). Semaine de référence pour surallocation / sous-utilisation : lundi à vendredi de la semaine de `aujourdhui`.
+
 ## 7. Routes (créées en vague 0)
 
 `/login`, `/planning`, `/projets`, `/projets/:id` (onglets enfants `plan`, `taches`, `budget`, `baseline`, `rapport`), `/personnes`, `/conges`, `/temps`, `/rapports`, `/parametres` (onglets `general`, `lieux`, `profils`, `donnees`). Chaque page et chaque onglet a son composant dans son propre fichier, créé vide en vague 0, pour que les duos suivants travaillent sur des fichiers distincts.
