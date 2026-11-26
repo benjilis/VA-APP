@@ -98,6 +98,7 @@ function initialesDe(nom: string): string {
                 <app-grille-bloc
                   [bloc]="b"
                   [compact]="compact()"
+                  [projetMisEnAvant]="projetMisEnAvant()"
                   (activer)="affectationClic.emit($event)"
                   (menu)="ouvrirMenu($event.evenement, { type: 'affectation', affectation: $event.affectation })"
                 />
@@ -207,6 +208,8 @@ export class PlanningGrille {
   readonly jours = input.required<IsoDate[]>();
   readonly afficherProvisoires = input<boolean>(true);
   readonly selection = input<Id[]>([]);
+  /** Vue Plan de projet (F15-C4) : les blocs des autres projets sont grisés. */
+  readonly projetMisEnAvant = input<Id | null>(null);
 
   readonly celluleClic = output<CelluleCible>();
   readonly affectationClic = output<{ affectation: Affectation; ctrl: boolean }>();
