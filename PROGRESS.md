@@ -5,7 +5,7 @@ Réservé à l'orchestrateur.
 ## État courant
 - Phase : 4 (tests puis code), vague 1.
 - Vague : 1 (lot 2 : F23, F04, F05, F06, F08). Vague 0 terminée et commitée (1503ce1).
-- Tâche en cours : D3 terminé et fusionné ; testeurs D1 et D2 en cours.
+- Tâche en cours : vague 1 (D3 fusionné ; développeurs D1 et D2 en cours) ET vague 2 lancée en parallèle à la demande de l'utilisateur (testeurs v2-d1-grille et v2-d2-affectation). Le 3e duo de la vague 2 (déplacement + filtres) part quand un duo de la vague 1 se libère (plafond de 4 duos).
 
 ## Plan validé par l'utilisateur (2026-11-26)
 - 5 vagues (0, 1, 2 + 2b, 3, 4), au plus 4 duos en parallèle (dev Sonnet + testeur Sonnet), contrôleur Haiku. Détail dans LOTS.md.
@@ -22,6 +22,7 @@ Réservé à l'orchestrateur.
 | 2026-11-26 | Vague 0 dans le dépôt principal (1 seul duo) ; vagues suivantes dans des worktrees `../VICENT-APP-wt/<vague>-<duo>` créés par l'orchestrateur | Le testeur et le développeur d'un duo doivent partager le même worktree |
 | 2026-11-26 | Interprétations F08 : congé partiel réduit la capacité sans neutraliser le planifié ; taux null → normal ; seuil comparé au taux arrondi ; budget = affectations confirmées seules | Proposées par le testeur D3, cohérentes avec le CDC |
 | 2026-11-26 | D3 fusionné dans main dès sa fin (16955b3) puis main reporté dans v1-d2-projets | F05-C4 (D2) dépend du calcul de budget |
+| 2026-11-26 | Vagues 1 et 2 en parallèle (demande utilisateur), plafond de 4 duos conservé ; contrat grille ↔ dialogue figé dans CONTRATS §6 ter | La vague 2 ne dépend que des services et de la capacité, déjà dans main |
 | 2026-11-26 | Passe Haiku : une par vague sur main après fusion, plus une passe par duo si le duo touche des zones à risque | Limiter le surcoût sur des duos courts déjà vérifiés par relance des tests |
 
 ## Blocages
