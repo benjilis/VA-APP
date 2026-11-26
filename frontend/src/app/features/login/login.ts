@@ -1,21 +1,26 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
 /** Écran de connexion simulant le sélecteur de compte Microsoft Entra ID. */
 @Component({
   selector: 'app-login',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <main class="login">
-      <section class="card">
-        <h1>Connexion</h1>
-        <p class="hint">Authentification Entra ID simulée : choisissez un compte.</p>
+      <section class="carte">
+        <span class="marque" aria-hidden="true">P</span>
+        <h1>Planif</h1>
+        <p class="aide">Planning de projets et de capacité. Choisissez un compte de démonstration pour vous connecter.</p>
         <ul>
           @for (account of auth.availableAccounts(); track account.objectId) {
             <li>
               <button type="button" (click)="signIn(account.objectId)">
-                <span class="name">{{ account.name }}</span>
-                <span class="email">{{ account.email }}</span>
+                <span class="avatar" aria-hidden="true">{{ initiales(account.name) }}</span>
+                <span class="identite">
+                  <span class="name">{{ account.name }}</span>
+                  <span class="email">{{ account.email }}</span>
+                </span>
               </button>
             </li>
           }
@@ -24,15 +29,19 @@ import { AuthService } from '../../core/auth/auth.service';
     </main>
   `,
   styles: `
-    .login { min-height: 100vh; display: grid; place-items: center; background: #f4f5f7; }
-    .card { background: #fff; padding: 2rem; border-radius: 8px; width: min(400px, 100% - 2rem); box-shadow: 0 2px 8px rgb(0 0 0 / 0.08); }
-    h1 { margin: 0 0 .25rem; font-size: 1.5rem; }
-    .hint { color: #5e6c84; margin: 0 0 1.5rem; }
-    ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
-    button { width: 100%; text-align: left; padding: .75rem 1rem; border: 1px solid #dfe1e6; border-radius: 6px; background: #fff; cursor: pointer; display: grid; }
-    button:hover { background: #f4f5f7; }
+    .login { min-height: 100vh; display: grid; place-items: center; background: var(--pl-pin); }
+    .carte { background: var(--pl-surface); padding: 32px; border-radius: 12px; width: min(420px, 100% - 32px); }
+    .marque { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--pl-menthe); color: var(--pl-pin); font: 700 24px/1 var(--mat-sys-brand-font, inherit); }
+    h1 { margin: 16px 0 4px; font: var(--mat-sys-headline-medium); }
+    .aide { margin: 0 0 24px; color: var(--pl-encre-2); }
+    ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 12px; border: 1px solid var(--pl-bordure); border-radius: 8px; background: var(--pl-surface); color: inherit; font: inherit; cursor: pointer; }
+    button:hover { background: var(--pl-papier); border-color: var(--pl-accent); }
+    button:focus-visible { outline: 2px solid var(--pl-accent); outline-offset: 2px; }
+    .avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--pl-accent-clair); color: var(--pl-accent-fonce); font-weight: 600; }
+    .identite { display: grid; }
     .name { font-weight: 600; }
-    .email { color: #5e6c84; font-size: .875rem; }
+    .email { color: var(--pl-encre-2); font-size: 13px; }
   `,
 })
 export class Login {
@@ -40,9 +49,17 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  signIn(objectId: string): void {
+  protected initiales(nom: string): string {
+    return nom
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((mot) => mot[0].toUpperCase())
+      .join('');
+  }
+
+  protected signIn(objectId: string): void {
     if (this.auth.login(objectId)) {
-      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/';
+      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/planning';
       void this.router.navigateByUrl(returnUrl);
     }
   }

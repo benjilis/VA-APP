@@ -1,39 +1,127 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Identité visuelle de Planif : voir docs/DESIGN.md (tokens, typographie, règles d'usage de la palette).
 @use '@angular/material' as mat;
 
+// --- Thème Material 3 ------------------------------------------------------------------------
 html {
   height: 100%;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        primary: mat.$cyan-palette,
+        tertiary: mat.$orange-palette,
       ),
-      typography: Roboto,
-      density: 0,
+      typography: (
+        plain-family: 'IBM Plex Sans',
+        brand-family: 'Bricolage Grotesque',
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
+      density: -1,
     )
   );
 }
 
+// --- Tokens Planif (variables CSS) -----------------------------------------------------------
+:root {
+  // Couleurs de base
+  --pl-pin: #12343b; // barre latérale, écran de connexion
+  --pl-pin-texte: #b9d3d0;
+  --pl-pin-survol: #1a424a;
+  --pl-pin-actif: #1f4b53;
+  --pl-menthe: #7cc6a4; // repère actif et marque sur fond pin
+  --pl-papier: #f3f6f5; // fond de l'application
+  --pl-surface: #ffffff; // cartes, en-tête, grille
+  --pl-bordure: #d5dedc;
+  --pl-encre: #14232a; // texte principal
+  --pl-encre-2: #4a5c60; // texte secondaire
+  --pl-accent: #0b7a75; // actions, liens, onglet actif
+  --pl-accent-fonce: #095a57;
+  --pl-accent-clair: #d3eeea;
+
+  // États de charge (toujours doublés d'un signe : icône, motif ou libellé)
+  --pl-surcharge: #b42318;
+  --pl-alerte-fond: #fef3f2;
+  --pl-alerte-texte: #7a271a;
+  --pl-sous-utilisation: #8a5a00;
+  --pl-sous-utilisation-fond: #fff4d6;
+  --pl-weekend: #eaf0ee;
+  --pl-ferie: #e1e9e7;
+
+  // Palette des projets (même ordre que PALETTE_PROJETS) et texte lisible dessus
+  --pl-projet-1: #0b7a75;
+  --pl-projet-2: #2f5fd0;
+  --pl-projet-3: #7a3fb5;
+  --pl-projet-4: #b8337a;
+  --pl-projet-5: #c2410c;
+  --pl-projet-6: #996300;
+  --pl-projet-7: #3f7d20;
+  --pl-projet-8: #f0746e;
+  --pl-projet-9: #f2b632;
+  --pl-projet-10: #7cc6a4;
+  --pl-projet-11: #6fb1f0;
+  --pl-projet-12: #b9a0f0;
+  --pl-texte-clair: #ffffff;
+  --pl-texte-sombre: #14232a;
+
+  // Espacements et formes
+  --pl-espace-1: 4px;
+  --pl-espace-2: 8px;
+  --pl-espace-3: 12px;
+  --pl-espace-4: 16px;
+  --pl-espace-5: 24px;
+  --pl-rayon-s: 4px; // barres d'affectation, puces
+  --pl-rayon-m: 8px; // cartes, champs
+  --pl-rayon-l: 12px; // boîtes de dialogue, carte de connexion
+}
+
+// Les couleurs système Material suivent la charte (le thème cyan fournit les teintes dérivées).
+html {
+  --mat-sys-primary: var(--pl-accent);
+  --mat-sys-on-primary: #ffffff;
+  --mat-sys-primary-container: var(--pl-accent-clair);
+  --mat-sys-on-primary-container: #00201e;
+  --mat-sys-error: var(--pl-surcharge);
+  --mat-sys-background: var(--pl-papier);
+  --mat-sys-surface: var(--pl-papier);
+  --mat-sys-on-surface: var(--pl-encre);
+  --mat-sys-on-surface-variant: var(--pl-encre-2);
+  --mat-sys-outline-variant: var(--pl-bordure);
+}
+
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  background-color: var(--pl-papier);
+  color: var(--pl-encre);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
+  font-variant-numeric: tabular-nums;
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+
+h1,
+h2,
+h3 {
+  font-family: var(--mat-sys-brand-font, inherit);
+  letter-spacing: -0.01em;
+}
+
+// Focus clavier visible partout
+:focus-visible {
+  outline: 2px solid var(--pl-accent);
+  outline-offset: 2px;
+}
+
+// Notifications
+.notification-erreur {
+  --mat-snack-bar-container-color: var(--pl-alerte-texte);
+  --mat-snack-bar-supporting-text-color: #ffffff;
+  --mat-snack-bar-button-color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

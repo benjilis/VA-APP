@@ -179,7 +179,13 @@ export interface CapacitePeriode {
 export function capaciteJour(personne: Personne, date: IsoDate, ctx: ContexteCapacite): CapaciteJour;
 export function capacitePeriode(personne: Personne, debut: IsoDate, fin: IsoDate, ctx: ContexteCapacite): CapacitePeriode;
 export function heuresAffectation(a: Affectation, personne: Personne, ctx: ContexteCapacite): number; // total sur la période de l'affectation
+
+// core/capacity/budget.ts (F05-C4, F21) — seules les affectations 'confirmee' comptent
+export function heuresPlanifieesProjet(projetId: Id, personnes: Personne[], ctx: ContexteCapacite): number;
+export function montantPlanifieProjet(projetId: Id, personnes: Personne[], ctx: ContexteCapacite): number; // Σ heures × tauxHoraire (null → 0)
+export function pourcentageBudgetPlanifie(projet: Projet, personnes: Personne[], ctx: ContexteCapacite): number | null; // entier arrondi ; null si typeBudget 'aucun' ou budget 0
 ```
+Fichiers : `core/capacity/capacite.ts` (capaciteJour, capacitePeriode, heuresAffectation, types) et `core/capacity/budget.ts`, réexportés par `core/capacity/index.ts`. Les composants importent depuis `core/capacity` (index).
 
 ## 6 bis. Précisions tranchées en vague 0 (s'imposent à tous)
 
