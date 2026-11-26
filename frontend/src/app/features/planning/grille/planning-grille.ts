@@ -1,17 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { capacitePeriode, ContexteCapacite } from '../../../core/capacity';
 import { Id, IsoDate } from '../../../core/domain/commun.model';
 import { texteSurCouleur } from '../../../core/domain/constantes';
 import { Affectation, Conge } from '../../../core/domain/planning.model';
-import { parseIso, versIso } from '../../../core/utils/dates';
+import { ajouterJours, parseIso, versIso } from '../../../core/utils/dates';
 import { CelluleCible, DonneesPlanning } from '../planning.model';
 import { GrilleBloc } from './grille-bloc';
 import { GrilleIdentite } from './grille-identite';
 import { Bloc, BlocConge, CibleMenu, Colonne, Ligne } from './grille.types';
 import { formaterHeures, placerAffectations, segmentVisible } from './grille.logique';
 
+
+const SEUIL_GLISSER_PX = 4;
+
+interface EtatGlisser {
+  affectationId: Id;
+  mode: 'deplacer' | 'redimensionner';
+  actif: boolean;
+  decalage: { x: number; y: number };
+  /** Décalage en colonnes (jours), arrondi à la largeur d'une colonne. */
+  colonnes: number;
+  debutIndex: number;
+  finIndex: number;
+  piste: number;
+  ligneSource: Id;
+  ligneCible: Id;
+  /** Index de colonne de la fin pendant un redimensionnement. */
+  fantome: number | null;
+}
 
 const COULEUR_PROJET_INCONNU = '#4A5C60';
 const formatSemaine = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
@@ -60,7 +78,7 @@ function initialesDe(nom: string): string {
         </div>
 
         @for (l of lignes(); track l.id) {
-          <div class="ligne" data-testid="ligne-personne" [attr.data-personne-id]="l.id" [attr.data-statut]="l.statut">
+          <div class="ligne" data-testid="ligne-personne" [attr.data-personne-id]="l.id" [attr.data-statut]="l.statut" [class.cible]="glisse()?.actif && glisse()?.mode === 'deplacer' && glisse()?.ligneCible === l.id">
             <app-grille-identite [ligne]="l" />
 
             <div class="jours" [style.--pistes]="l.nbPistes">
@@ -75,6 +93,7 @@ function initialesDe(nom: string): string {
                   [class.aujourdhui]="c.aujourdhui"
                   [class.ferie]="c.ferie"
                   [class.surallocation]="c.surallocation"
+                  [class.cible-jour]="cibleJour()?.personneId === l.id && cibleJour()?.date === c.date"
                   [style.grid-column]="c.colonne"
                   (click)="celluleClic.emit({ personneId: l.id, date: c.date })"
                   (contextmenu)="ouvrirMenu($event, { type: 'cellule', cellule: { personneId: l.id, date: c.date } })"
@@ -94,11 +113,19 @@ function initialesDe(nom: string): string {
                   <span class="conge-texte">{{ g.texte }}</span>
                 </div>
               }
+              @if (glisse(); as g) {
+                @if (g.actif && g.mode === 'redimensionner' && g.ligneSource === l.id && g.fantome) {
+                  <div class="redim-fantome" [style.grid-column]="g.debutIndex + 1 + ' / ' + (g.fantome + 2)" [style.grid-row]="g.piste + 2"></div>
+                }
+              }
               @for (b of l.blocs; track b.affectation.id) {
                 <app-grille-bloc
                   [bloc]="b"
                   [compact]="compact()"
-                  (activer)="affectationClic.emit($event)"
+                  [selectionne]="selection().includes(b.affectation.id)"
+                  [decalage]="decalageDe(b.affectation.id)"
+                  (demarrer)="demarrerGlisser($event)"
+                  (activer)="activerBloc($event)"
                   (menu)="ouvrirMenu($event.evenement, { type: 'affectation', affectation: $event.affectation })"
                 />
               }
@@ -184,6 +211,12 @@ function initialesDe(nom: string): string {
     .cellule.non-ouvre { background: var(--pl-weekend); }
     .cellule.ferie { background: var(--pl-ferie); }
     .cellule.aujourdhui { background: color-mix(in srgb, var(--pl-accent) 9%, var(--pl-surface)); box-shadow: inset 1px 0 0 var(--pl-accent), inset -1px 0 0 var(--pl-accent); }
+    .ligne.cible { background: var(--pl-accent-clair); }
+    .cellule.cible-jour { box-shadow: inset 0 -3px 0 var(--pl-accent); background: color-mix(in srgb, var(--pl-accent) 14%, transparent); }
+    .redim-fantome {
+      z-index: 3; margin: 1px 2px; border: 2px dashed var(--pl-accent); border-radius: var(--pl-rayon-s);
+      background: color-mix(in srgb, var(--pl-accent) 18%, transparent); pointer-events: none;
+    }
     .cellule.surallocation { box-shadow: inset 0 0 0 2px var(--pl-surcharge); }
     .alerte { position: absolute; right: 2px; bottom: 1px; width: 14px; height: 14px; font-size: 14px; color: var(--pl-surcharge); }
 
@@ -214,6 +247,19 @@ export class PlanningGrille {
   readonly ajouterConge = output<CelluleCible>();
   readonly deplacement = output<{ affectation: Affectation; jours: number; personneId: Id | null }>();
   readonly redimensionnement = output<{ affectation: Affectation; nouvelleFin: IsoDate }>();
+
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly glisse = signal<EtatGlisser | null>(null);
+  private clicSupprime = false;
+
+  /** Cellule d'arrivée d'un déplacement en cours : soulignée. */
+  protected readonly cibleJour = computed(() => {
+    const g = this.glisse();
+    if (!g?.actif || g.mode !== 'deplacer') return null;
+    const date = this.jours()[g.debutIndex + g.colonnes];
+    return date ? { personneId: g.ligneCible, date } : null;
+  });
 
   protected readonly menuX = signal(0);
   protected readonly menuY = signal(0);
@@ -363,6 +409,75 @@ export class PlanningGrille {
       };
     });
   });
+
+  protected decalageDe(id: Id): { x: number; y: number } | null {
+    const g = this.glisse();
+    return g?.actif && g.mode === 'deplacer' && g.affectationId === id ? g.decalage : null;
+  }
+
+  protected activerBloc(evenement: { affectation: Affectation; ctrl: boolean }): void {
+    if (this.clicSupprime) return;
+    this.affectationClic.emit(evenement);
+  }
+
+  /** Glisser-déposer (F11-C1) et poignée de fin (F11-C4) : en dessous de 4 px, le geste reste un clic. */
+  protected demarrerGlisser(e: { evenement: PointerEvent; affectation: Affectation; mode: 'deplacer' | 'redimensionner' }): void {
+    if (e.evenement.button !== 0 || this.glisse()) return;
+    const trouve = this.lignes()
+      .flatMap((l) => l.blocs.map((b) => ({ b, ligne: l.id })))
+      .find((x) => x.b.affectation.id === e.affectation.id);
+    if (!trouve) return;
+    const cellule = this.hote.nativeElement.querySelector<HTMLElement>('[data-testid="cellule"]');
+    const largeur = cellule?.getBoundingClientRect().width || 1;
+    const depart = { x: e.evenement.clientX, y: e.evenement.clientY };
+    this.glisse.set({
+      affectationId: e.affectation.id, mode: e.mode, actif: false, decalage: { x: 0, y: 0 }, colonnes: 0,
+      debutIndex: trouve.b.debutIndex, finIndex: trouve.b.finIndex, piste: trouve.b.piste,
+      ligneSource: trouve.ligne, ligneCible: trouve.ligne, fantome: null,
+    });
+
+    const deplacer = (ev: PointerEvent): void => {
+      const g = this.glisse();
+      if (!g) return;
+      const dx = ev.clientX - depart.x;
+      const dy = ev.clientY - depart.y;
+      if (!g.actif && Math.hypot(dx, dy) < SEUIL_GLISSER_PX) return;
+      const colonnes = Math.round(dx / largeur);
+      const ligneCible = g.mode === 'deplacer' ? (this.ligneSous(ev) ?? g.ligneSource) : g.ligneSource;
+      const fin = Math.min(this.jours().length - 1, Math.max(g.debutIndex, g.finIndex + colonnes));
+      this.glisse.set({ ...g, actif: true, decalage: { x: dx, y: dy }, colonnes, ligneCible, fantome: g.mode === 'redimensionner' ? fin : null });
+    };
+    const nettoyer = (): void => {
+      document.removeEventListener('pointermove', deplacer);
+      document.removeEventListener('pointerup', terminer);
+      document.removeEventListener('pointercancel', terminer);
+    };
+    const terminer = (ev: PointerEvent): void => {
+      nettoyer();
+      const g = this.glisse();
+      this.glisse.set(null);
+      if (!g?.actif) return;
+      this.clicSupprime = true;
+      setTimeout(() => (this.clicSupprime = false));
+      if (ev.type === 'pointercancel') return;
+      if (g.mode === 'redimensionner') {
+        if (g.colonnes !== 0) this.redimensionnement.emit({ affectation: e.affectation, nouvelleFin: ajouterJours(e.affectation.dateFin, g.colonnes) });
+        return;
+      }
+      const autrePersonne = g.ligneCible !== g.ligneSource ? g.ligneCible : null;
+      if (g.colonnes !== 0 || autrePersonne) this.deplacement.emit({ affectation: e.affectation, jours: g.colonnes, personneId: autrePersonne });
+    };
+    document.addEventListener('pointermove', deplacer);
+    document.addEventListener('pointerup', terminer);
+    document.addEventListener('pointercancel', terminer);
+    this.destroyRef.onDestroy(nettoyer);
+  }
+
+  /** Personne de la ligne sous le pointeur ; `null` hors de la grille. */
+  private ligneSous(ev: PointerEvent): Id | null {
+    const el = document.elementFromPoint(ev.clientX, ev.clientY);
+    return el?.closest<HTMLElement>('[data-testid="ligne-personne"]')?.dataset['personneId'] ?? null;
+  }
 
   protected ouvrirMenu(evenement: MouseEvent, cible: CibleMenu): void {
     evenement.preventDefault();
