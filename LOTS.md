@@ -1,16 +1,16 @@
 # Découpage en lots — Planif (maquette front)
 
-Référence : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md). Statut du découpage : **proposé, à valider**.
+Référence : [CAHIER_DES_CHARGES.md](CAHIER_DES_CHARGES.md). Statut du découpage : **validé, développé** (maquette front livrée le 2026-11-26).
 Chaque lot est livrable et vérifiable seul, dans l'ordre des dépendances. Les données passent toutes par les services mockés (F02).
 
 | Lot | Titre | Features | Statut |
 |---|---|---|---|
-| 1 | Fondations | F01, F02, F03 | À faire |
-| 2 | Référentiels et moteur de capacité | F23, F04, F05, F06, F08 | À faire |
-| 3 | Planning d'équipe | F07, F09, F10, F11, F12 | À faire |
-| 4 | Projets détaillés | F13, F14, F15, F16 | À faire |
-| 5 | Congés et temps | F17, F18, F19 | À faire |
-| 6 | Rapports | F20, F21, F22 | À faire |
+| 1 | Fondations | F01, F02, F03 | Livré |
+| 2 | Référentiels et moteur de capacité | F23, F04, F05, F06, F08 | Livré |
+| 3 | Planning d'équipe | F07, F09, F10, F11, F12 | Livré |
+| 4 | Projets détaillés | F13, F14, F15, F16 | Livré |
+| 5 | Congés et temps | F17, F18, F19 | Livré |
+| 6 | Rapports | F20, F21, F22 | Livré |
 
 ---
 

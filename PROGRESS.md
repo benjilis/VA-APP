@@ -3,10 +3,10 @@
 Réservé à l'orchestrateur.
 
 ## État courant
-- Phase : 4/6, vagues 1 (contrôle), 2 et 3 en parallèle.
-- Vague 1 : 3 duos fusionnés dans main (b4a5e57), 520 tests verts, lint propre ; contrôle Haiku en cours, puis checklist manuelle.
-- Vague 2 : dev grille (v2-d1-grille) et dev dialogue (v2-d2-affectation) en cours ; testeur déplacement/filtres (v2-d3-filtres) en cours.
-- Vague 3 : testeur congés (v3-d3-conges) lancé en avance (indépendant de la grille). Duos actifs : 4.
+- Phase : 7 (compte rendu final, validation humaine).
+- Toutes les vagues (0, 1, 2, 2b, 3, 4) fusionnées dans main. 1150 tests verts, lint propre, build sans avertissement. Contrôle Haiku final propre.
+- TRACE : 109 critères auto vérifiés, 12 critères manuels « à valider par l'utilisateur » (docs/CHECKLIST-MANUELLE.md).
+- En attente : validation manuelle de l'utilisateur et réponse à Q1 (rôles et droits).
 
 ## Plan validé par l'utilisateur (2026-11-26)
 - 5 vagues (0, 1, 2 + 2b, 3, 4), au plus 4 duos en parallèle (dev Sonnet + testeur Sonnet), contrôleur Haiku. Détail dans LOTS.md.
@@ -55,3 +55,21 @@ Aucune depuis le plan validé.
 | 1 | D1 développeur profils/personnes | Sonnet | 239 628 | 53 | 17 min | terminé | 0 |
 | 2 | D2 testeur dialogue d'affectation (F09) | Sonnet | 140 411 | 18 | 5 min | terminé (rouge) | 0 |
 | 2 | D1 testeur grille (F07, F10) | Sonnet | 140 671 | 14 | 5 min | terminé (rouge) | 0 |
+| 2 | D2 développeur dialogue d'affectation | Sonnet | 148 691 | 23 | 8 min 30 | partiel → vert (2 specs corrigées : comptages relatifs) | 1 |
+| 2 | D1 développeur grille | Sonnet | 181 142 | 28 | 10 min | terminé | 0 |
+| 2 | D3 testeur déplacement/filtres | Sonnet | 119 123 | 18 | 4 min | terminé (rouge) | 0 |
+| 2 | D3 développeur déplacement/filtres | Sonnet | 142 936 | 31 | 8 min 40 | terminé | 0 |
+| 3 | D3 testeur congés | Sonnet | 128 444 | 18 | 5 min | terminé (rouge) | 0 |
+| 3 | D3 développeur congés | Sonnet | 157 717 | 27 | 5 min | terminé (1 spec stabilisée) | 0 |
+| 3 | D2 testeur tâches/baseline | Sonnet | 164 804 | 28 | 8 min 30 | terminé (rouge) | 0 |
+| 3 | D2 développeur tâches/baseline | Sonnet | 185 665 | 34 | 10 min | terminé | 0 |
+| 3 | D4 testeur temps/utilisation | Sonnet | 137 061 | 21 | 7 min | terminé (rouge) | 0 |
+| 3 | D4 développeur temps/utilisation | Sonnet | 173 053 | 30 | 8 min 40 | terminé | 0 |
+| 2b | Testeur intégration planning | Sonnet | 128 701 | 20 | 4 min 20 | terminé (rouge) | 0 |
+| 2b | Développeur intégration planning | Sonnet | 151 794 | 25 | 9 min 25 | terminé | 0 |
+| 3 | D1 testeur phases/vue Plan | Sonnet | 145 436 | 26 | 7 min | terminé (rouge) | 0 |
+| 3 | D1 développeur phases/vue Plan | Sonnet | 208 193 | 58 | 11 min 30 | partiel → vert (2 specs corrigées : budget du projet entier) | 1 |
+| 4 | Testeur rapports budget/hebdo | Sonnet | 141 764 | 24 | 8 min | terminé (rouge) | 0 |
+| 4 | Développeur rapports budget/hebdo | Sonnet | 172 505 | 27 | 7 min | terminé | 0 |
+| 1 | Contrôle mécanique vague 1 | Haiku | 68 208 | 9 | 1 min 50 | terminé | 0 |
+| final | Contrôle mécanique final | Haiku | 72 262 | 13 | 2 min | terminé | 0 |
