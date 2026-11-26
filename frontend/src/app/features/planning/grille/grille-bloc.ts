@@ -19,12 +19,16 @@ import { Bloc } from './grille.types';
       [attr.data-fin-index]="b.finIndex"
       [attr.title]="b.titre"
       [class.provisoire]="b.provisoire"
+      [class.selectionne]="selectionne()"
+      [class.glisse]="decalage() !== null"
+      [style.transform]="decalage() ? 'translate(' + decalage()!.x + 'px, ' + decalage()!.y + 'px)' : null"
       [class.tronque-avant]="b.tronqueAvant"
       [class.tronque-apres]="b.tronqueApres"
       [style.--couleur]="b.couleur"
       [style.--texte]="b.texte"
       [style.grid-column]="b.debutIndex + 1 + ' / ' + (b.finIndex + 2)"
       [style.grid-row]="b.piste + 2"
+      (pointerdown)="demarrer.emit({ evenement: $event, affectation: b.affectation, mode: 'deplacer' })"
       (click)="activer.emit({ affectation: b.affectation, ctrl: $event.ctrlKey || $event.metaKey })"
       (contextmenu)="menu.emit({ evenement: $event, affectation: b.affectation })"
     >
@@ -38,6 +42,14 @@ import { Bloc } from './grille.types';
       <span class="heures" data-testid="bloc-heures">{{ b.heures }}</span>
       @if (b.tronqueApres) {
         <span class="continuite" data-testid="continuite-apres" aria-hidden="true">›</span>
+      } @else {
+        <span
+          class="poignee"
+          data-testid="poignee-redimensionnement"
+          aria-hidden="true"
+          title="Glisser pour changer la date de fin"
+          (pointerdown)="$event.stopPropagation(); demarrer.emit({ evenement: $event, affectation: b.affectation, mode: 'redimensionner' })"
+        ></span>
       }
     </button>
   `,
@@ -48,7 +60,15 @@ import { Bloc } from './grille.types';
       border: 1px solid var(--couleur); border-radius: var(--pl-rayon-s); background: var(--couleur); color: var(--texte);
       font: inherit; font-size: 12px; line-height: 16px; text-align: left; cursor: pointer; overflow: hidden;
     }
+    .bloc { position: relative; touch-action: none; user-select: none; }
     .bloc:hover { filter: brightness(0.94); }
+    .bloc.selectionne { outline: 2px solid var(--pl-accent); outline-offset: 1px; box-shadow: 0 0 0 4px var(--pl-accent-clair); }
+    .bloc.glisse { z-index: 6; opacity: 0.75; cursor: grabbing; pointer-events: none; box-shadow: 0 6px 16px rgb(20 35 42 / 0.3); filter: none; }
+    .poignee {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: ew-resize;
+      background: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.28));
+    }
+    .poignee:hover { background: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.5)); }
     .bloc.provisoire {
       background: color-mix(in srgb, var(--couleur) 25%, var(--pl-surface)); border: 1px dashed var(--couleur);
       color: var(--pl-encre);
@@ -66,6 +86,10 @@ export class GrilleBloc {
   readonly bloc = input.required<Bloc>();
   /** Vue Mois : colonnes étroites, seuls le nom du projet et la couleur restent lisibles (le détail est en infobulle). */
   readonly compact = input(false);
+  readonly selectionne = input(false);
+  /** Décalage en pixels pendant un glisser-déposer ; `null` hors glisser. */
+  readonly decalage = input<{ x: number; y: number } | null>(null);
+  readonly demarrer = output<{ evenement: PointerEvent; affectation: Affectation; mode: 'deplacer' | 'redimensionner' }>();
   readonly activer = output<{ affectation: Affectation; ctrl: boolean }>();
   readonly menu = output<{ evenement: MouseEvent; affectation: Affectation }>();
 }

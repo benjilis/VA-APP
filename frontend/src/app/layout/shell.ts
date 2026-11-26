@@ -1,9 +1,12 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { map } from 'rxjs';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { CongeService } from '../core/services/conge.service';
 import { DonneesDemoService } from '../core/services/donnees-demo.service';
 
 interface EntreeMenu {
@@ -36,6 +39,10 @@ const MENU: EntreeMenu[] = [
             <a class="entree" [routerLink]="entree.url" routerLinkActive="active" ariaCurrentWhenActive="page">
               <mat-icon class="icone" fontSet="material-symbols-outlined" aria-hidden="true">{{ entree.icone }}</mat-icon>
               <span class="libelle">{{ entree.libelle }}</span>
+              @if (entree.url === '/conges' && congesEnAttente() > 0) {
+                <span class="badge" data-testid="badge-conges">{{ congesEnAttente() }}</span>
+                <span class="sr-seul">en attente</span>
+              }
             </a>
           }
         </nav>
@@ -73,6 +80,12 @@ const MENU: EntreeMenu[] = [
     .entree.active { background: var(--pl-pin-actif); color: #fff; }
     .entree.active::before { content: ''; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--pl-menthe); }
     .entree:focus-visible, .marque:focus-visible { outline: 2px solid var(--pl-menthe); outline-offset: 1px; }
+    .badge {
+      position: absolute; top: 2px; right: 10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+      background: var(--pl-surcharge); color: #fff; font-size: 11px; font-weight: 600; line-height: 18px; text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .sr-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .icone { width: 24px; height: 24px; font-size: 24px; }
     .libelle { font-size: 11px; line-height: 14px; font-weight: 500; }
     .colonne { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -92,6 +105,12 @@ export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly donnees = inject(DonneesDemoService);
   private readonly router = inject(Router);
+
+  /** Congés à traiter : pastille sur l'entrée « Congés » (F18-C1). */
+  protected readonly congesEnAttente = toSignal(
+    inject(CongeService).watchAll().pipe(map((l) => l.filter((c) => c.statut === 'en_attente').length)),
+    { initialValue: 0 },
+  );
 
   protected readonly menu = MENU;
   protected readonly aujourdhui = new Date();
