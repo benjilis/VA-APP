@@ -199,6 +199,49 @@ Fichiers : `core/capacity/capacite.ts` (capaciteJour, capacitePeriode, heuresAff
 - **Navigation** : les liens de la barre latérale sont des `<a>` dans un élément `<nav>`, libellé dans le texte du lien ; `aria-current="page"` sur le lien actif.
 - **Jeu de démo** : lieux « France » (fériés FR) et au moins un second lieu ; équipes libres mais cohérentes avec les profils (ex. « Produit », « Delivery »). Semaine de référence pour surallocation / sous-utilisation : lundi à vendredi de la semaine de `aujourdhui`.
 
+## 6 ter. Planning (vague 2)
+
+Tout le planning vit sous `features/planning/`. `PlanningPage` (`planning.ts`) charge les données (via `watchAll()`), gère la période, la vue et les filtres, et passe tout à la grille.
+
+```ts
+// features/planning/planning.model.ts (créé par le duo Grille, lu par tous)
+export type VuePlanning = 'semaine' | 'mois';
+export interface DonneesPlanning {
+  personnes: Personne[]; projets: Projet[]; profils: Profil[]; competences: Competence[];
+  affectations: Affectation[]; conges: Conge[]; joursFeries: JourFerie[]; parametres: Parametres;
+}
+export interface CelluleCible { personneId: Id; date: IsoDate; }
+
+// features/planning/grille/planning-grille.ts — composant présentation (duo Grille)
+@Component({ selector: 'app-planning-grille' })
+export class PlanningGrille {
+  donnees = input.required<DonneesPlanning>();
+  jours = input.required<IsoDate[]>();            // colonnes visibles
+  afficherProvisoires = input<boolean>(true);
+  selection = input<Id[]>([]);                     // ids d'affectations sélectionnées (F11)
+  celluleClic = output<CelluleCible>();            // clic sur une cellule vide (F09-C1)
+  affectationClic = output<{ affectation: Affectation; ctrl: boolean }>(); // clic sur un bloc (F09-C4, F11-C3)
+  confirmerProvisoire = output<Affectation>();     // menu contextuel « Confirmer » (F10-C2)
+  ajouterConge = output<CelluleCible>();           // menu contextuel cellule « Ajouter un congé » (F17-C5, vague 3)
+  deplacement = output<{ affectation: Affectation; jours: number; personneId: Id | null }>(); // glisser-déposer (F11, branché en 2b)
+  redimensionnement = output<{ affectation: Affectation; nouvelleFin: IsoDate }>();          // poignée (F11-C4, branché en 2b)
+}
+
+// features/planning/affectation/affectation-formulaire.ts — dialogue (duo Affectation)
+export interface DonneesFormulaireAffectation {
+  affectation: Affectation | null;                 // null = création
+  personneId?: Id; date?: IsoDate; projetId?: Id;  // préremplissage
+}
+export type ResultatFormulaireAffectation =
+  | { action: 'enregistree'; affectation: Affectation }
+  | { action: 'supprimee'; id: Id }
+  | undefined;                                     // annulé
+// Classe AffectationFormulaire, ouverte par MatDialog.open(AffectationFormulaire, { data }).
+// Le dialogue fait lui-même create/update/delete via AffectationService et la notification de F09-C5.
+```
+
+Fonctions pures du duo Déplacement/Filtres (vague 2, 3ᵉ duo) : `features/planning/deplacement/deplacement.ts` (`decalerAffectation(a, jours, personneId?)`, `redimensionner(a, nouvelleFin)`) et `features/planning/filtres/` (critères, `filtrerPlanning`, lecture/écriture des paramètres d'URL).
+
 ## 7. Routes (créées en vague 0)
 
 `/login`, `/planning`, `/projets`, `/projets/:id` (onglets enfants `plan`, `taches`, `budget`, `baseline`, `rapport`), `/personnes`, `/conges`, `/temps`, `/rapports`, `/parametres` (onglets `general`, `lieux`, `profils`, `donnees`). Chaque page et chaque onglet a son composant dans son propre fichier, créé vide en vague 0, pour que les duos suivants travaillent sur des fichiers distincts.
