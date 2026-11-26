@@ -1,0 +1,12 @@
+# .NET
+backend/**/bin/
+backend/**/obj/
+*.db
+*.db-shm
+*.db-wal
+.vs/
+
+# Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
