@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { Id } from '../../../core/domain/commun.model';
 import { Affectation } from '../../../core/domain/planning.model';
 import { Bloc } from './grille.types';
 
@@ -22,6 +23,8 @@ import { Bloc } from './grille.types';
       [class.selectionne]="selectionne()"
       [class.glisse]="decalage() !== null"
       [style.transform]="decalage() ? 'translate(' + decalage()!.x + 'px, ' + decalage()!.y + 'px)' : null"
+      [class.autre-projet]="autreProjet()"
+      [attr.data-autre-projet]="autreProjet() ? 'true' : null"
       [class.tronque-avant]="b.tronqueAvant"
       [class.tronque-apres]="b.tronqueApres"
       [style.--couleur]="b.couleur"
@@ -73,6 +76,9 @@ import { Bloc } from './grille.types';
       background: color-mix(in srgb, var(--couleur) 25%, var(--pl-surface)); border: 1px dashed var(--couleur);
       color: var(--pl-encre);
     }
+    .bloc.autre-projet {
+      background: var(--pl-weekend); border: 1px solid var(--pl-bordure); color: var(--pl-encre-2); cursor: default;
+    }
     .bloc.tronque-avant { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
     .bloc.tronque-apres { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
     .nom-projet { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -90,6 +96,12 @@ export class GrilleBloc {
   /** Décalage en pixels pendant un glisser-déposer ; `null` hors glisser. */
   readonly decalage = input<{ x: number; y: number } | null>(null);
   readonly demarrer = output<{ evenement: PointerEvent; affectation: Affectation; mode: 'deplacer' | 'redimensionner' }>();
+  /** Projet mis en avant (vue Plan) : les blocs des autres projets sont grisés. */
+  readonly projetMisEnAvant = input<Id | null>(null);
+  protected readonly autreProjet = computed(() => {
+    const p = this.projetMisEnAvant();
+    return p !== null && this.bloc().affectation.projetId !== p;
+  });
   readonly activer = output<{ affectation: Affectation; ctrl: boolean }>();
   readonly menu = output<{ evenement: MouseEvent; affectation: Affectation }>();
 }
