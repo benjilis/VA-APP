@@ -1,0 +1,186 @@
+# Contrats d'interface — front Planif
+
+Réservé à l'orchestrateur. Tous les agents respectent ces contrats à la lettre. Un changement passe par l'orchestrateur.
+Références : [CAHIER_DES_CHARGES.md](../CAHIER_DES_CHARGES.md) (IDs Fxx-Cy), skill `stack-angular-planif`.
+
+## 1. Modèles du domaine — `src/app/core/domain/`
+
+```ts
+// core/domain/commun.model.ts
+export type Id = string;        // UUID v4
+export type IsoDate = string;   // 'AAAA-MM-JJ'
+
+// core/domain/referentiel.model.ts
+export interface Competence { id: Id; nom: string; }
+export interface Profil { id: Id; nom: string; competenceIds: Id[]; }
+export interface Equipe { id: Id; nom: string; }            // référentiel fixe du jeu de démo, sans écran de gestion
+export interface Lieu { id: Id; nom: string; }
+export interface JourFerie { id: Id; lieuId: Id; date: IsoDate; libelle: string; }
+
+// core/domain/personne.model.ts
+export type TypePersonne = 'salarie' | 'freelance';
+export interface Personne {
+  id: Id; nom: string; email: string;
+  profilId: Id; competenceIds: Id[];
+  equipeId: Id | null; lieuId: Id | null;
+  heuresParJour: number;          // 0,5 à 24
+  tauxHoraire: number | null;     // en DEVISE
+  type: TypePersonne;
+  archive: boolean;
+}
+
+// core/domain/projet.model.ts
+export type StatutProjet = 'provisoire' | 'confirme' | 'termine' | 'archive';
+export type TypeBudget = 'aucun' | 'heures' | 'montant';
+export interface Projet {
+  id: Id; nom: string; client: string;
+  couleur: string;                // une valeur de PALETTE_PROJETS
+  chefDeProjetId: Id | null;
+  statut: StatutProjet;
+  dateDebut: IsoDate; dateFin: IsoDate;
+  typeBudget: TypeBudget; budget: number;   // heures ou montant selon typeBudget, 0 si 'aucun'
+  facturable: boolean; description: string;
+}
+export interface Phase { id: Id; projetId: Id; nom: string; dateDebut: IsoDate; dateFin: IsoDate; couleur: string; budgetHeures: number | null; }
+export type StatutJalon = 'a_venir' | 'atteint' | 'manque';
+export interface Jalon { id: Id; projetId: Id; nom: string; date: IsoDate; statut: StatutJalon; }
+export type StatutTache = 'a_faire' | 'en_cours' | 'terminee';
+export interface Tache {
+  id: Id; projetId: Id; phaseId: Id | null; nom: string; personneId: Id | null;
+  dateDebut: IsoDate; dateFin: IsoDate; heuresEstimees: number; statut: StatutTache;
+  predecesseurIds: Id[];          // dépendances fin -> début, même projet
+}
+export interface Baseline {
+  id: Id; projetId: Id; dateCreation: IsoDate;
+  projet: { dateDebut: IsoDate; dateFin: IsoDate; heures: number };
+  phases: { phaseId: Id; nom: string; dateDebut: IsoDate; dateFin: IsoDate; heures: number }[];
+  taches: { tacheId: Id; nom: string; dateDebut: IsoDate; dateFin: IsoDate; heures: number }[];
+}
+export interface RapportHebdo { id: Id; projetId: Id; semaine: IsoDate /* lundi */; risques: string; actions: string; }
+
+// core/domain/planning.model.ts
+export type StatutAffectation = 'confirmee' | 'provisoire';
+export interface Affectation {
+  id: Id; personneId: Id; projetId: Id;
+  phaseId: Id | null; tacheId: Id | null; libelle: string | null;
+  dateDebut: IsoDate; dateFin: IsoDate;
+  heuresParJour: number;          // HEURES_AFFECTATION_MIN à HEURES_AFFECTATION_MAX
+  statut: StatutAffectation; note: string;
+}
+export type TypeConge = 'conges_payes' | 'maladie' | 'autre';
+export type StatutConge = 'en_attente' | 'approuve' | 'refuse';
+export interface Conge {
+  id: Id; personneId: Id; type: TypeConge;
+  dateDebut: IsoDate; dateFin: IsoDate;
+  heuresParJour: number | null;   // null = journée entière
+  statut: StatutConge; note: string; motifRefus: string | null;
+}
+export interface SaisieTemps { id: Id; personneId: Id; projetId: Id; affectationId: Id | null; date: IsoDate; heures: number; }
+
+// core/domain/parametres.model.ts
+export interface Parametres {
+  joursOuvres: number[];          // 1 = lundi ... 7 = dimanche
+  heuresParJourDefaut: number;
+  tauxUtilisationCible: number;   // 1 à 100
+}
+```
+
+## 2. Constantes — `src/app/core/domain/constantes.ts`
+
+Une constante exportée par ligne de la section 4 du CDC, même nom, même valeur (ex. `export const HEURES_JOUR_DEFAUT = 7;`).
+`JOURS_OUVRES = [1, 2, 3, 4, 5]`. `PALETTE_PROJETS: readonly string[]` de longueur `NB_COULEURS_PROJET` (12 couleurs choisies par le design de la vague 0, contraste AA du texte blanc ou sombre documenté).
+
+## 3. Contrats de service — `src/app/core/services/`
+
+```ts
+// core/services/crud.service.ts
+export abstract class CrudService<T extends { id: Id }> {
+  /** Lecture ponctuelle (avec latence mock). */
+  abstract list(): Observable<T[]>;
+  abstract get(id: Id): Observable<T | undefined>;
+  /** Flux vivant : émet l'état courant immédiatement puis après chaque écriture. */
+  abstract watchAll(): Observable<T[]>;
+  abstract create(data: Omit<T, 'id'>): Observable<T>;
+  abstract update(entity: T): Observable<T>;
+  abstract delete(id: Id): Observable<void>;
+}
+```
+
+Une classe abstraite par entité, qui étend `CrudService<Entité>` sans rien ajouter sauf mention :
+`CompetenceService`, `ProfilService`, `EquipeService`, `LieuService`, `JourFerieService`, `PersonneService`, `ProjetService`, `PhaseService`, `JalonService`, `TacheService`, `BaselineService`, `RapportHebdoService`, `AffectationService`, `CongeService`, `SaisieTempsService`.
+
+```ts
+// core/services/parametres.service.ts
+export abstract class ParametresService {
+  abstract get(): Observable<Parametres>;
+  abstract watch(): Observable<Parametres>;
+  abstract update(p: Parametres): Observable<Parametres>;
+}
+
+// core/services/donnees-demo.service.ts
+export abstract class DonneesDemoService {
+  /** Remplace toutes les données par le jeu initial (F02-C5). */
+  abstract reinitialiser(): Observable<void>;
+  /** false si localStorage indisponible : afficher le bandeau de F02. */
+  abstract readonly persistanceDisponible: Signal<boolean>;
+}
+```
+
+Règles : les règles métier de validation (unicité, bornes, cycles…) sont des fonctions pures dans la feature concernée, utilisées par les formulaires. Les services mock ne valident que l'existence de l'id (`update`/`delete` d'un id inconnu → erreur).
+
+## 4. Mock — `src/app/core/mock/`
+
+- `MockDb` : une seule base en mémoire, persistée sous `MOCK_CLE_STOCKAGE` (toutes les collections + paramètres). Contenu illisible → jeu initial. localStorage indisponible → mémoire seule + `persistanceDisponible = false`.
+- Tokens : `MOCK_LATENCE_MS` (défaut `MOCK_LATENCE_MS` de la section 4, 0 dans les tests), `MOCK_ERREUR` (`InjectionToken<() => boolean>`, défaut `() => false` ; quand il renvoie true, l'appel échoue avec `new Error('MOCK_ERREUR')`).
+- `seed/jeu-demo.ts` : `creerJeuDemo(aujourdhui: Date): EtatDb`. Données fictives cohérentes, relatives à la date du jour. Contraintes : F02-C3, F03-C5, F06-C3, F23-C3.
+- `provideMockServices()` dans `core/mock/provide-mock-services.ts` : fournit tous les contrats avec leurs implémentations mock. C'est la seule chose qu'importe `app.config.ts`.
+
+## 5. Transverse — `src/app/core/`
+
+```ts
+// core/notifications/notification.service.ts
+@Injectable({ providedIn: 'root' })
+export class NotificationService {
+  succes(message: string, action?: { libelle: string; executer: () => void; dureeMs?: number }): void; // 3 s par défaut
+  erreur(message?: string): void; // défaut : 'Une erreur est survenue. Réessayez.'
+}
+
+// core/utils/dates.ts  (fonctions pures)
+export function parseIso(d: IsoDate): Date;
+export function versIso(d: Date): IsoDate;
+export function ajouterJours(d: IsoDate, n: number): IsoDate;
+export function joursEntre(debut: IsoDate, fin: IsoDate): IsoDate[]; // inclusif
+export function lundiDe(d: IsoDate): IsoDate;
+export function formatFr(d: IsoDate): string; // 'JJ/MM/AAAA'
+
+// core/utils/texte.ts
+export function normaliser(s: string): string; // minuscules, sans accents, trim
+```
+
+## 6. Moteur de capacité — `src/app/core/capacity/` (F08, vague 1)
+
+```ts
+export interface ContexteCapacite {
+  parametres: Parametres;
+  joursFeries: JourFerie[];
+  conges: Conge[];                 // seuls les 'approuve' réduisent la capacité
+  affectations: Affectation[];
+}
+export type StatutCharge = 'surallocation' | 'sous_utilisation' | 'normal';
+export interface CapaciteJour { date: IsoDate; capaciteBrute: number; planifieConfirme: number; planifieProvisoire: number; surallocation: boolean; }
+export interface CapacitePeriode {
+  personneId: Id; jours: CapaciteJour[];
+  capaciteBrute: number; capaciteNette: number;
+  planifieConfirme: number; planifieProvisoire: number;
+  heuresConge: number;
+  tauxUtilisation: number | null;  // null quand capacité 0 (affiché '—')
+  statut: StatutCharge;
+}
+export function capaciteJour(personne: Personne, date: IsoDate, ctx: ContexteCapacite): CapaciteJour;
+export function capacitePeriode(personne: Personne, debut: IsoDate, fin: IsoDate, ctx: ContexteCapacite): CapacitePeriode;
+export function heuresAffectation(a: Affectation, personne: Personne, ctx: ContexteCapacite): number; // total sur la période de l'affectation
+```
+
+## 7. Routes (créées en vague 0)
+
+`/login`, `/planning`, `/projets`, `/projets/:id` (onglets enfants `plan`, `taches`, `budget`, `baseline`, `rapport`), `/personnes`, `/conges`, `/temps`, `/rapports`, `/parametres` (onglets `general`, `lieux`, `profils`, `donnees`). Chaque page et chaque onglet a son composant dans son propre fichier, créé vide en vague 0, pour que les duos suivants travaillent sur des fichiers distincts.
