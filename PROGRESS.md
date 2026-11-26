@@ -3,9 +3,10 @@
 Réservé à l'orchestrateur.
 
 ## État courant
-- Phase : 4 (tests puis code), vague 1.
-- Vague : 1 (lot 2 : F23, F04, F05, F06, F08). Vague 0 terminée et commitée (1503ce1).
-- Tâche en cours : vague 1 (D3 fusionné ; développeurs D1 et D2 en cours) ET vague 2 lancée en parallèle à la demande de l'utilisateur (testeurs v2-d1-grille et v2-d2-affectation). Le 3e duo de la vague 2 (déplacement + filtres) part quand un duo de la vague 1 se libère (plafond de 4 duos).
+- Phase : 4/6, vagues 1 (contrôle), 2 et 3 en parallèle.
+- Vague 1 : 3 duos fusionnés dans main (b4a5e57), 520 tests verts, lint propre ; contrôle Haiku en cours, puis checklist manuelle.
+- Vague 2 : dev grille (v2-d1-grille) et dev dialogue (v2-d2-affectation) en cours ; testeur déplacement/filtres (v2-d3-filtres) en cours.
+- Vague 3 : testeur congés (v3-d3-conges) lancé en avance (indépendant de la grille). Duos actifs : 4.
 
 ## Plan validé par l'utilisateur (2026-11-26)
 - 5 vagues (0, 1, 2 + 2b, 3, 4), au plus 4 duos en parallèle (dev Sonnet + testeur Sonnet), contrôleur Haiku. Détail dans LOTS.md.
@@ -23,6 +24,10 @@ Réservé à l'orchestrateur.
 | 2026-11-26 | Interprétations F08 : congé partiel réduit la capacité sans neutraliser le planifié ; taux null → normal ; seuil comparé au taux arrondi ; budget = affectations confirmées seules | Proposées par le testeur D3, cohérentes avec le CDC |
 | 2026-11-26 | D3 fusionné dans main dès sa fin (16955b3) puis main reporté dans v1-d2-projets | F05-C4 (D2) dépend du calcul de budget |
 | 2026-11-26 | Vagues 1 et 2 en parallèle (demande utilisateur), plafond de 4 duos conservé ; contrat grille ↔ dialogue figé dans CONTRATS §6 ter | La vague 2 ne dépend que des services et de la capacité, déjà dans main |
+| 2026-11-26 | Specs D2 vague 1 : regex `norm` corrigée par l'orchestrateur (séquences \u perdues), correction mécanique sans changer ce que testent les specs | Bug prouvé (od -c), 52 tests passaient avec la correction |
+| 2026-11-26 | Budget initial relevé de 500 à 700 kB (avertissement) | Le bundle partagé grossit avec Material à chaque feature ; maquette interne |
+| 2026-11-26 | Suppression d'une compétence liée seulement à des profils : confirmation exigée aussi | Plus prudent (choix du dev D1, validé) |
+| 2026-11-26 | Vague 3 duo Congés lancé en avance (F17-C5 branché sur la grille en 2b) | Indépendant de la grille, slot libre |
 | 2026-11-26 | Passe Haiku : une par vague sur main après fusion, plus une passe par duo si le duo touche des zones à risque | Limiter le surcoût sur des duos courts déjà vérifiés par relance des tests |
 
 ## Blocages
@@ -46,3 +51,7 @@ Aucune depuis le plan validé.
 | 1 | D3 développeur capacité | Sonnet | 81 440 | 11 | 1 min 30 | terminé (82/82, fusionné) | 0 |
 | 1 | D1 testeur profils/personnes (F23, F04) | Sonnet | 153 043 | 20 | 7 min 30 | terminé (rouge) | 0 |
 | 1 | D2 testeur projets/paramètres (F05, F06) | Sonnet | 151 109 | 26 | 8 min | terminé (rouge) | 0 |
+| 1 | D2 développeur projets/paramètres | Sonnet | 215 024 | 37 | 12 min 30 | partiel → vert après correction des specs | 1 |
+| 1 | D1 développeur profils/personnes | Sonnet | 239 628 | 53 | 17 min | terminé | 0 |
+| 2 | D2 testeur dialogue d'affectation (F09) | Sonnet | 140 411 | 18 | 5 min | terminé (rouge) | 0 |
+| 2 | D1 testeur grille (F07, F10) | Sonnet | 140 671 | 14 | 5 min | terminé (rouge) | 0 |
