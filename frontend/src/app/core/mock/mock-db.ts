@@ -100,7 +100,11 @@ export class MockDb {
       // JSON illisible : jeu initial. Autre erreur : stockage indisponible.
       if (!(erreur instanceof SyntaxError)) this.persistanceDisponible.set(false);
     }
-    return creerJeuDemo(new Date());
+    // Le jeu initial est persisté immédiatement : sinon chaque rechargement régénérerait
+    // de nouveaux identifiants et casserait les liens directs (ex. /projets/<id>).
+    const jeu = creerJeuDemo(new Date());
+    if (this.persistanceDisponible()) this.persister(jeu);
+    return jeu;
   }
 
   private persister(etat: EtatDb): void {

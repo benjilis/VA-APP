@@ -57,6 +57,14 @@ describe('MockDb et services mock', () => {
       const personnes = await firstValueFrom(TestBed.inject(PersonneService).list());
       expect(personnes).toHaveLength(SEED_NB_PERSONNES);
     });
+
+    it('F02-C4 le jeu initial est persisté dès le premier chargement : identifiants stables après rechargement sans écriture', async () => {
+      const avant = (await firstValueFrom(TestBed.inject(ProjetService).list())).map((p) => p.id);
+      expect(localStorage.getItem(MOCK_CLE_STOCKAGE)).not.toBeNull();
+      recharger();
+      const apres = (await firstValueFrom(TestBed.inject(ProjetService).list())).map((p) => p.id);
+      expect(apres).toEqual(avant);
+    });
   });
 
   describe('F02-C4 persistance localStorage', () => {
