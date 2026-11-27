@@ -10,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 import { Observable, catchError, of } from 'rxjs';
 import { ContexteCapacite } from '../../core/capacity';
+import { DroitsService } from '../../core/auth/droits.service';
 import { Id } from '../../core/domain/commun.model';
 import { Personne } from '../../core/domain/personne.model';
 import { Conge, StatutConge } from '../../core/domain/planning.model';
@@ -85,6 +86,7 @@ const nombreFr = (n: number): string => n.toLocaleString('fr-FR', { maximumFract
           }
         </mat-tab>
 
+        @if (droits.approuverConges()) {
         <mat-tab>
           <ng-template mat-tab-label>
             À approuver
@@ -98,6 +100,7 @@ const nombreFr = (n: number): string => n.toLocaleString('fr-FR', { maximumFract
             <ng-container [ngTemplateOutlet]="tableau" [ngTemplateOutletContext]="{ lignes: aApprouver(), testid: 'liste-a-approuver' }" />
           }
         </mat-tab>
+        }
       </mat-tab-group>
     }
 
@@ -126,7 +129,7 @@ const nombreFr = (n: number): string => n.toLocaleString('fr-FR', { maximumFract
               </td>
               <td class="conge-note">{{ noteAffichee(c) }}</td>
               <td class="actions">
-                @if (c.statut === 'en_attente') {
+                @if (droits.approuverConges() && c.statut === 'en_attente') {
                   <button matButton type="button" [attr.aria-label]="'Approuver le congé de ' + nomPersonne(c.personneId)" (click)="approuver(c)">
                     <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">check</mat-icon>
                     Approuver
@@ -180,6 +183,7 @@ const nombreFr = (n: number): string => n.toLocaleString('fr-FR', { maximumFract
   `,
 })
 export class CongesPage {
+  protected readonly droits = inject(DroitsService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly service = inject(CongeService);
@@ -220,8 +224,15 @@ export class CongesPage {
   );
   protected readonly enAttente = computed(() => nombreEnAttente(this.conges() ?? []));
   protected readonly filtresActifs = computed(() => this.filtrePersonne() !== null || this.filtreStatut() !== null);
+  /** Sans droit d'approbation, chacun ne voit que ses propres congés (F24-C6). */
+  private readonly congesAccessibles = computed(() => {
+    const conges = this.conges() ?? [];
+    if (this.droits.approuverConges()) return conges;
+    const moi = this.droits.moi();
+    return conges.filter((c) => c.personneId === moi?.id);
+  });
   protected readonly visibles = computed(() =>
-    [...(this.conges() ?? [])]
+    [...this.congesAccessibles()]
       .filter((c) => (this.filtrePersonne() === null || c.personneId === this.filtrePersonne()) && (this.filtreStatut() === null || c.statut === this.filtreStatut()))
       .sort((a, b) => b.dateDebut.localeCompare(a.dateDebut)),
   );

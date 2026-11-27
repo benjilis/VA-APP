@@ -9,6 +9,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { catchError, of } from 'rxjs';
+import { DroitsService } from '../../core/auth/droits.service';
 import { Id } from '../../core/domain/commun.model';
 import { RECHERCHE_DEBOUNCE_MS } from '../../core/domain/constantes';
 import { Personne } from '../../core/domain/personne.model';
@@ -37,7 +38,9 @@ type FiltreListe = 'equipeIds' | 'lieuIds' | 'profilIds' | 'competenceIds';
   template: `
     <header class="entete">
       <h1>Personnes</h1>
-      <button matButton="filled" type="button" (click)="ouvrirFormulaire(null)">Ajouter une personne</button>
+      @if (droits.gererReferentiels()) {
+        <button matButton="filled" type="button" (click)="ouvrirFormulaire(null)">Ajouter une personne</button>
+      }
     </header>
 
     <section class="filtres" aria-label="Recherche et filtres">
@@ -97,7 +100,9 @@ type FiltreListe = 'equipeIds' | 'lieuIds' | 'profilIds' | 'competenceIds';
               <th scope="col">Lieu</th>
               <th scope="col">Compétences</th>
               <th scope="col" class="num">Heures par jour</th>
-              <th scope="col"><span class="sr-only">Actions</span></th>
+              @if (droits.gererReferentiels()) {
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -117,12 +122,14 @@ type FiltreListe = 'equipeIds' | 'lieuIds' | 'profilIds' | 'competenceIds';
                   <app-puces-competences [noms]="nomsCompetences(p)" />
                 </td>
                 <td class="personne-heures num">{{ p.heuresParJour | number: '1.0-1' }} h</td>
-                <td class="actions">
-                  <button matButton type="button" (click)="ouvrirFormulaire(p)">Modifier</button>
-                  @if (!p.archive) {
-                    <button matButton type="button" (click)="archiver(p)">Archiver</button>
-                  }
-                </td>
+                @if (droits.gererReferentiels()) {
+                  <td class="actions">
+                    <button matButton type="button" (click)="ouvrirFormulaire(p)">Modifier</button>
+                    @if (!p.archive) {
+                      <button matButton type="button" (click)="archiver(p)">Archiver</button>
+                    }
+                  </td>
+                }
               </tr>
             }
           </tbody>
@@ -160,6 +167,7 @@ type FiltreListe = 'equipeIds' | 'lieuIds' | 'profilIds' | 'competenceIds';
   `,
 })
 export class PersonnesPage {
+  protected readonly droits = inject(DroitsService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly service = inject(PersonneService);

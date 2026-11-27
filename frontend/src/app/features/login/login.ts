@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { AuthUser } from '../../core/auth/auth.model';
+import { LIBELLE_ROLE, rolePrincipal } from '../../core/auth/droits';
 
 /** Écran de connexion simulant le sélecteur de compte Microsoft Entra ID. */
 @Component({
@@ -14,12 +16,13 @@ import { AuthService } from '../../core/auth/auth.service';
         <p class="aide">Planning de projets et de capacité. Choisissez un compte de démonstration pour vous connecter.</p>
         <ul>
           @for (account of auth.availableAccounts(); track account.objectId) {
-            <li>
+            <li data-testid="compte">
               <button type="button" (click)="signIn(account.objectId)">
                 <span class="avatar" aria-hidden="true">{{ initiales(account.name) }}</span>
                 <span class="identite">
                   <span class="name">{{ account.name }}</span>
                   <span class="email">{{ account.email }}</span>
+                  <span class="role" data-testid="role-compte">{{ libelleRole(account) }}</span>
                 </span>
               </button>
             </li>
@@ -42,12 +45,17 @@ import { AuthService } from '../../core/auth/auth.service';
     .identite { display: grid; }
     .name { font-weight: 600; }
     .email { color: var(--pl-encre-2); font-size: 13px; }
+    .role { color: var(--pl-accent-fonce); font-size: 12px; font-weight: 500; }
   `,
 })
 export class Login {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+
+  protected libelleRole(compte: AuthUser): string {
+    return LIBELLE_ROLE[rolePrincipal(compte)];
+  }
 
   protected initiales(nom: string): string {
     return nom

@@ -227,6 +227,7 @@ describe('CongeFormulaire (F17-C2, F17-C3, F17-C4, F17-C5)', () => {
     });
 
     it("F17-C2 la borne haute suit la personne choisie (Nadia : 4 h/jour, 5 h refusé)", async () => {
+      TestBed.inject(AuthService).login(MOCK_USERS[0].objectId);
       const avant = (await conges()).length;
       await ouvrir({ conge: null });
       await choisir('personneId', 'Nadia Benali');
@@ -369,6 +370,7 @@ describe('CongeFormulaire (F17-C2, F17-C3, F17-C4, F17-C5)', () => {
 
   describe('préremplissage depuis le planning (F17-C5)', () => {
     it('F17-C5 data { personneId, date } préremplit la personne et début = fin = date', async () => {
+      TestBed.inject(AuthService).login(MOCK_USERS[0].objectId);
       const alice = await personneNommee('Alice Admin');
       await ouvrir({ conge: null, personneId: alice.id, date: MAR });
       expect(valeurSelect('personneId')).toContain('Alice Admin');
@@ -377,6 +379,7 @@ describe('CongeFormulaire (F17-C2, F17-C3, F17-C4, F17-C5)', () => {
     });
 
     it('F17-C5 enregistrer le formulaire prérempli crée un congé en attente sur ce seul jour pour cette personne', async () => {
+      TestBed.inject(AuthService).login(MOCK_USERS[0].objectId);
       const alice = await personneNommee('Alice Admin');
       const ref = await ouvrir({ conge: null, personneId: alice.id, date: MAR });
       const fin = fermeture(ref);
