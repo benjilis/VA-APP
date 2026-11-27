@@ -20,6 +20,7 @@ import { TacheService } from '../../../../../core/services/tache.service';
 import { ajouterJours, formatFr, versIso } from '../../../../../core/utils/dates';
 import { DonneesTacheFormulaire, TacheFormulaire } from '../taches/tache-formulaire';
 import { conflitsDeDependance, trierParDateDebut } from '../taches/taches.regles';
+import { CascadeService } from './cascade.service';
 import { analyserChemin } from './chemin-critique';
 import { GanttEntete } from './gantt-entete';
 import { GanttJalon } from './gantt-jalon';
@@ -249,6 +250,7 @@ export class ProjetGantt {
   private readonly dialog = inject(MatDialog);
   private readonly tacheService = inject(TacheService);
   private readonly notifications = inject(NotificationService);
+  private readonly cascade = inject(CascadeService);
   private readonly droits = injecterDroits();
   private readonly defilement = viewChild<ElementRef<HTMLElement>>('defilement');
 
@@ -494,11 +496,17 @@ export class ProjetGantt {
     this.nettoyerGlisser = nettoyer;
   }
 
-  /** Point d'entrée unique de la mise à jour d'une tâche par le Gantt (la cascade F27 s'y greffera). */
+  /**
+   * Point d'entrée unique de la mise à jour d'une tâche par le Gantt.
+   * F27 : passe par CascadeService, qui enregistre la tâche et propose de décaler les successeurs en conflit
+   * (et notifie lui-même « N tâche(s) décalée(s). » avec « Annuler »). Sans cascade, on notifie le déplacement.
+   */
   protected appliquerModificationTache(avant: Tache, apres: Tache): void {
-    this.tacheService.update(apres).subscribe({
-      next: () => this.notifications.succes('Tâche déplacée.'),
-      error: () => this.notifications.erreur(),
-    });
+    this.cascade.appliquer(avant, apres).then(
+      (decalees) => {
+        if (decalees === 0) this.notifications.succes('Tâche déplacée.');
+      },
+      () => this.notifications.erreur(),
+    );
   }
 }
