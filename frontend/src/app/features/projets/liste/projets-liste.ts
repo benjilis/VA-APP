@@ -7,6 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { combineLatest } from 'rxjs';
+import { injecterDroits } from '../../../core/auth/injecter-droits';
 import { pourcentageBudgetPlanifie } from '../../../core/capacity';
 import { Projet, StatutProjet } from '../../../core/domain/projet.model';
 import { AffectationService } from '../../../core/services/affectation.service';
@@ -52,7 +53,9 @@ interface LigneProjet {
           @for (s of statuts; track s) { <mat-option [value]="s">{{ libellesStatut[s] }}</mat-option> }
         </mat-select>
       </mat-form-field>
-      <button matButton="filled" type="button" (click)="nouveau()">Nouveau projet</button>
+      @if (peutCreer()) {
+        <button matButton="filled" type="button" (click)="nouveau()">Nouveau projet</button>
+      }
     </div>
 
     @if (lignes(); as liste) {
@@ -84,7 +87,7 @@ interface LigneProjet {
                 <td>{{ l.statut }}</td>
                 <td>{{ l.debut }}</td>
                 <td>{{ l.fin }}</td>
-                <td class="num">{{ l.budget }}</td>
+                <td class="num" data-testid="budget">{{ l.budget }}</td>
                 <td>
                   <span class="planifie">
                     @if (l.pourcentage !== null) {
@@ -144,6 +147,9 @@ interface LigneProjet {
 })
 export class ProjetsListe {
   private readonly dialog = inject(MatDialog);
+  private readonly droits = injecterDroits();
+  protected readonly peutCreer = computed(() => this.droits?.creerProjet() ?? true);
+  private readonly voirMontants = computed(() => this.droits?.voirMontants() ?? true);
 
   protected readonly statuts = STATUTS;
   protected readonly libellesStatut = LIBELLES_STATUT;
@@ -165,6 +171,7 @@ export class ProjetsListe {
     const d = this.donnees();
     if (!d) return undefined;
     const filtre = this.filtre();
+    const montantsVisibles = this.voirMontants();
     const projets = filtre === 'tous' ? d.projets : filtrerParStatut(d.projets, filtre === 'defaut' ? null : filtre);
     const ctx = {
       parametres: d.parametres, joursFeries: d.joursFeries, conges: d.conges, affectations: d.affectations,
@@ -177,7 +184,7 @@ export class ProjetsListe {
         statut: LIBELLES_STATUT[projet.statut],
         debut: formatFr(projet.dateDebut),
         fin: formatFr(projet.dateFin),
-        budget: formaterBudget(projet),
+        budget: !montantsVisibles && projet.typeBudget === 'montant' ? '—' : formaterBudget(projet),
         pourcentage,
         remplissage: Math.min(Math.max(pourcentage ?? 0, 0), 100),
       };

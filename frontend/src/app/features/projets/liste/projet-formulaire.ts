@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { injecterDroits } from '../../../core/auth/injecter-droits';
 import { Id, IsoDate } from '../../../core/domain/commun.model';
 import { LONGUEUR_NOM_MAX, LONGUEUR_NOTE_MAX, PALETTE_PROJETS } from '../../../core/domain/constantes';
 import { Projet, StatutProjet, TypeBudget } from '../../../core/domain/projet.model';
@@ -169,6 +170,7 @@ export class ProjetFormulaire {
   private readonly projetService = inject(ProjetService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly droits = injecterDroits();
 
   private readonly projets = toSignal(this.projetService.watchAll(), { initialValue: [] as Projet[] });
   private readonly personnes = toSignal(inject(PersonneService).watchAll(), { initialValue: [] });
@@ -216,6 +218,16 @@ export class ProjetFormulaire {
         dateDebut: p.dateDebut, dateFin: p.dateFin, typeBudget: p.typeBudget, budget: p.budget,
         facturable: p.facturable, description: p.description,
       });
+    }
+    else if (this.droits?.role() === 'ProjectManager') {
+      // F24-C3 : un chef de projet crée un projet dont il est le chef.
+      const droits = this.droits;
+      toObservable(droits.moi)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((moi) => {
+          const chef = this.form.controls.chefDeProjetId;
+          if (moi && chef.pristine) chef.setValue(moi.id);
+        });
     }
     this.appliquerTypeBudget(this.form.controls.typeBudget.value);
     this.form.controls.typeBudget.valueChanges

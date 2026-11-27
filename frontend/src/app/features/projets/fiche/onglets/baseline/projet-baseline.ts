@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { injecterDroits } from '../../../../../core/auth/injecter-droits';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -38,7 +39,9 @@ const VIDE = '—';
           <p class="meta">Figée le {{ formatFr(b.dateCreation) }}</p>
         }
       </div>
-      <button matButton="filled" type="button" (click)="figer()">Figer la baseline</button>
+      @if (peutModifier()) {
+        <button matButton="filled" type="button" (click)="figer()">Figer la baseline</button>
+      }
     </div>
 
     @if (etat(); as e) {
@@ -130,6 +133,7 @@ export class ProjetBaseline {
   private readonly dialog = inject(MatDialog);
   private readonly baselineService = inject(BaselineService);
   private readonly notifications = inject(NotificationService);
+  private readonly droits = injecterDroits();
 
   private readonly projetId = toSignal(
     (this.route.parent ?? this.route).paramMap.pipe(map((p) => p.get('id') ?? '')),
@@ -149,6 +153,15 @@ export class ProjetBaseline {
       baselines: this.baselineService.watchAll(),
     }),
   );
+
+  /** F24-C3, C4 : droit de figer la baseline de ce projet (sans authentification, rien n'est restreint). */
+  protected readonly peutModifier = computed(() => {
+    const droits = this.droits;
+    if (!droits) return true;
+    droits.role();
+    droits.moi();
+    return droits.modifierProjet(this.donnees()?.projets.find((p) => p.id === this.projetId()));
+  });
 
   /** Baseline active du projet : la plus récente (il n'y en a qu'une en fonctionnement normal). */
   protected readonly active = computed<Baseline | undefined>(() =>
@@ -190,6 +203,7 @@ export class ProjetBaseline {
 
   /** Fige l'état actuel ; une baseline existante n'est remplacée qu'après confirmation (F16-C1). */
   protected figer(): void {
+    if (!this.peutModifier()) return;
     const donnees = this.donnees();
     const projet = donnees?.projets.find((p) => p.id === this.projetId());
     if (!donnees || !projet) return;

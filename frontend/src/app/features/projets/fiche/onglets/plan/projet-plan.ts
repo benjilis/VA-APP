@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute } from '@angular/router';
 import { combineLatest, filter, forkJoin, map, of, switchMap } from 'rxjs';
+import { injecterDroits } from '../../../../../core/auth/injecter-droits';
 import { pourcentageBudgetPlanifie } from '../../../../../core/capacity';
 import { Id, IsoDate } from '../../../../../core/domain/commun.model';
 import { texteSurCouleur } from '../../../../../core/domain/constantes';
@@ -132,6 +133,7 @@ interface MarqueurJalon {
             [donnees]="v.donnees"
             [jours]="jours()"
             [projetMisEnAvant]="v.projet.id"
+            [estModifiable]="estModifiable()"
             (celluleClic)="creerAffectation(v.projet.id, $event)"
             (affectationClic)="modifierAffectation(v.projet.id, $event.affectation)"
           />
@@ -141,6 +143,7 @@ interface MarqueurJalon {
       <app-plan-panneau
         [phases]="v.phases"
         [jalons]="v.jalons"
+        [modifiable]="peutModifier()"
         (modifierPhase)="ouvrirPhase($event)"
         (supprimerPhase)="supprimerPhase($event)"
         (modifierJalon)="ouvrirJalon($event)"
@@ -219,6 +222,7 @@ export class ProjetPlan {
   private readonly tacheService = inject(TacheService);
   private readonly phaseService = inject(PhaseService);
   private readonly jalonService = inject(JalonService);
+  private readonly droits = injecterDroits();
 
   protected readonly libelles = LIBELLES_STATUT_JALON;
   protected readonly formatFr = formatFr;
@@ -306,6 +310,19 @@ export class ProjetPlan {
   });
 
   /** Tout ce que le gabarit affiche ; absent tant que le projet n'est pas chargé ou s'il est inconnu. */
+  /** F24-C3, C4 : droit de modifier le plan de ce projet (sans authentification, rien n'est restreint). */
+  protected readonly peutModifier = computed(() => {
+    const droits = this.droits;
+    if (!droits) return true;
+    droits.role();
+    droits.moi();
+    return droits.modifierProjet(this.projet());
+  });
+  protected readonly estModifiable = computed<(a: Affectation) => boolean>(() => {
+    const autorise = this.peutModifier();
+    return () => autorise;
+  });
+
   protected readonly plan = computed(() => {
     const c = this.charge();
     const projet = this.projet();
@@ -340,6 +357,7 @@ export class ProjetPlan {
   }
 
   protected creerAffectation(projetId: Id, cible: CelluleCible): void {
+    if (!this.peutModifier()) return;
     this.dialog.open<AffectationFormulaire, DonneesFormulaireAffectation>(AffectationFormulaire, {
       data: { affectation: null, projetId, personneId: cible.personneId, date: cible.date },
       width: '560px',
@@ -349,7 +367,7 @@ export class ProjetPlan {
 
   /** Les blocs grisés d'autres projets restent en lecture seule : on ne modifie que ceux du projet. */
   protected modifierAffectation(projetId: Id, affectation: Affectation): void {
-    if (affectation.projetId !== projetId) return;
+    if (affectation.projetId !== projetId || !this.peutModifier()) return;
     this.dialog.open<AffectationFormulaire, DonneesFormulaireAffectation>(AffectationFormulaire, {
       data: { affectation },
       width: '560px',
@@ -359,7 +377,7 @@ export class ProjetPlan {
 
   protected ouvrirPhase(phase: Phase | null): void {
     const projet = this.projet();
-    if (!projet) return;
+    if (!projet || !this.peutModifier()) return;
     this.dialog.open<PhaseFormulaire, DonneesPhaseFormulaire>(PhaseFormulaire, {
       data: { phase, projet },
       width: '600px',
@@ -369,7 +387,7 @@ export class ProjetPlan {
 
   protected ouvrirJalon(jalon: Jalon | null): void {
     const projet = this.projet();
-    if (!projet) return;
+    if (!projet || !this.peutModifier()) return;
     this.dialog.open<JalonFormulaire, DonneesJalonFormulaire>(JalonFormulaire, {
       data: { jalon, projet },
       width: '540px',
