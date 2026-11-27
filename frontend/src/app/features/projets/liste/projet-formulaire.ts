@@ -8,13 +8,21 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { Observable, defaultIfEmpty, forkJoin, map, of, switchMap } from 'rxjs';
 import { injecterDroits } from '../../../core/auth/injecter-droits';
 import { Id, IsoDate } from '../../../core/domain/commun.model';
 import { LONGUEUR_NOM_MAX, LONGUEUR_NOTE_MAX, PALETTE_PROJETS } from '../../../core/domain/constantes';
+import { ModeleProjet } from '../../../core/domain/modele.model';
 import { Projet, StatutProjet, TypeBudget } from '../../../core/domain/projet.model';
 import { NotificationService } from '../../../core/notifications/notification.service';
+import { JalonService } from '../../../core/services/jalon.service';
+import { ModeleService } from '../../../core/services/modele.service';
 import { PersonneService } from '../../../core/services/personne.service';
+import { PhaseService } from '../../../core/services/phase.service';
 import { ProjetService } from '../../../core/services/projet.service';
+import { TacheService } from '../../../core/services/tache.service';
+import { ajouterJours } from '../../../core/utils/dates';
+import { projetDepuisModele } from '../../modeles/modeles.regles';
 import { LIBELLES_STATUT, NOMS_COULEURS, STATUTS } from '../projet.format';
 import {
   budgetValide, datesValides, descriptionValide, nomProjetEnDouble, nomProjetValide,
@@ -54,6 +62,15 @@ const UNITES_BUDGET: Record<TypeBudget, string> = { aucun: '', heures: 'h', mont
     <form [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
       <h2 mat-dialog-title>{{ donnees.projet ? 'Modifier le projet' : 'Nouveau projet' }}</h2>
       <mat-dialog-content class="contenu">
+        @if (!donnees.projet) {
+          <mat-form-field class="pleine">
+            <mat-label>Partir d'un modèle</mat-label>
+            <mat-select [formControl]="modeleChoisi" aria-label="Partir d'un modèle">
+              <mat-option [value]="null">Aucun</mat-option>
+              @for (m of modeles(); track m.id) { <mat-option [value]="m.id">{{ m.nom }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        }
         <mat-form-field class="pleine">
           <mat-label>Nom</mat-label>
           <input matInput formControlName="nom" aria-label="Nom" autocomplete="off" />
@@ -175,6 +192,12 @@ export class ProjetFormulaire {
   private readonly projets = toSignal(this.projetService.watchAll(), { initialValue: [] as Projet[] });
   private readonly personnes = toSignal(inject(PersonneService).watchAll(), { initialValue: [] });
   private readonly idModifie: Id | undefined = this.donnees.projet?.id;
+  private readonly phaseService = inject(PhaseService);
+  private readonly jalonService = inject(JalonService);
+  private readonly tacheService = inject(TacheService);
+  protected readonly modeles = toSignal(inject(ModeleService).watchAll(), { initialValue: [] as ModeleProjet[] });
+  /** F29-C3 : modèle à appliquer à la création (hors du groupe : absent en modification). */
+  protected readonly modeleChoisi = new FormControl<Id | null>(null);
 
   protected readonly statuts = STATUTS;
   protected readonly libellesStatut = LIBELLES_STATUT;
@@ -236,6 +259,46 @@ export class ProjetFormulaire {
     this.form.controls.dateDebut.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.form.controls.dateFin.updateValueAndValidity());
+    this.modeleChoisi.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.prefillerDateFin());
+    this.form.controls.dateDebut.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.prefillerDateFin());
+  }
+
+  private modele(): ModeleProjet | undefined {
+    return this.modeles().find((m) => m.id === this.modeleChoisi.value);
+  }
+
+  /** Date de fin = début + durée du modèle − 1, dès qu'un modèle et une date de début sont connus. */
+  private prefillerDateFin(): void {
+    const modele = this.modele();
+    const debut = this.form.controls.dateDebut.value;
+    if (modele && debut) this.form.controls.dateFin.setValue(ajouterJours(debut, modele.dureeJours - 1));
+  }
+
+  /** Crée phases, jalons puis tâches du modèle, dépendances et phases recâblées sur les nouveaux ids. */
+  private appliquerModele(projet: Projet, modele: ModeleProjet): Observable<Projet> {
+    const genere = projetDepuisModele(modele, projet.dateDebut);
+    const parallele = <T>(appels: Observable<T>[]): Observable<T[]> => (appels.length ? forkJoin(appels) : of([]));
+    return forkJoin([
+      parallele(genere.phases.map(({ cle, ...p }) => this.phaseService.create({ ...p, projetId: projet.id }).pipe(map((c) => [cle, c.id] as const)))),
+      parallele(genere.jalons.map((j) => this.jalonService.create({ ...j, projetId: projet.id }))),
+    ]).pipe(
+      switchMap(([phases]) => {
+        const idPhase = new Map(phases);
+        return parallele(genere.taches.map((t) => this.tacheService.create({
+          projetId: projet.id, phaseId: t.phaseCle ? (idPhase.get(t.phaseCle) ?? null) : null, nom: t.nom,
+          personneId: null, dateDebut: t.dateDebut, dateFin: t.dateFin, heuresEstimees: t.heuresEstimees,
+          statut: t.statut, predecesseurIds: [],
+        }).pipe(map((c) => [t, c] as const))));
+      }),
+      switchMap((creees) => {
+        const idTache = new Map(creees.map(([t, c]) => [t.cle, c.id]));
+        return parallele(creees.filter(([t]) => t.predecesseurCles.length > 0).map(([t, c]) => this.tacheService.update({
+          ...c, predecesseurIds: t.predecesseurCles.map((k) => idTache.get(k)).filter((id): id is Id => !!id),
+        })));
+      }),
+      defaultIfEmpty([]),
+      map(() => projet),
+    );
   }
 
   /** Texte d'erreur d'un champ (premier code d'erreur connu), `null` s'il n'y en a pas. */
@@ -264,12 +327,13 @@ export class ProjetFormulaire {
     };
     this.enCours.set(true);
     const existant = this.donnees.projet;
+    const modele = existant ? undefined : this.modele();
     const appel = existant
       ? this.projetService.update({ ...donnees, id: existant.id })
-      : this.projetService.create(donnees);
+      : this.projetService.create(donnees).pipe(switchMap((p) => (modele ? this.appliquerModele(p, modele) : of(p))));
     appel.subscribe({
       next: (projet) => {
-        this.notifications.succes('Projet enregistré.');
+        this.notifications.succes(modele ? `Projet créé à partir du modèle « ${modele.nom} ».` : 'Projet enregistré.');
         this.dialogRef.close(projet);
       },
       error: () => {

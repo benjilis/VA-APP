@@ -1,8 +1,9 @@
-import { HEURES_JOUR_DEFAUT, JOURS_OUVRES, TAUX_UTILISATION_CIBLE } from '../../domain/constantes';
+import { HEURES_JOUR_DEFAUT, JOURS_OUVRES, PALETTE_PROJETS, TAUX_UTILISATION_CIBLE } from '../../domain/constantes';
 import { Id, IsoDate } from '../../domain/commun.model';
 import { Personne, TypePersonne } from '../../domain/personne.model';
 import { Affectation, Conge, SaisieTemps, StatutAffectation, StatutConge, TypeConge } from '../../domain/planning.model';
 import { Baseline, Jalon, Phase, Projet, RapportHebdo, StatutJalon, StatutProjet, StatutTache, Tache, TypeBudget } from '../../domain/projet.model';
+import { ModeleProjet } from '../../domain/modele.model';
 import { Competence, Equipe, JourFerie, Lieu, Profil } from '../../domain/referentiel.model';
 import { ajouterJours, joursEntre, lundiDe, versIso } from '../../utils/dates';
 import { nouvelId } from '../../utils/uuid';
@@ -363,7 +364,59 @@ export function creerJeuDemo(aujourdhui: Date): EtatDb {
 
   return {
     competences, profils, equipes, lieux, joursFeries, personnes, projets, phases, jalons, taches, baselines,
-    rapportsHebdo, affectations, conges, saisiesTemps, modeles: [],
+    rapportsHebdo, affectations, conges, saisiesTemps, modeles: creerModelesDemo(),
     parametres: { joursOuvres: [...JOURS_OUVRES], heuresParJourDefaut: HEURES_JOUR_DEFAUT, tauxUtilisationCible: TAUX_UTILISATION_CIBLE },
   };
+}
+
+// --- Modèles de projet (F29-C5) --------------------------------------------------------------
+
+type DefPhaseModele = [nom: string, decalage: number, duree: number, budgetHeures: number];
+type DefJalonModele = [nom: string, decalage: number];
+type DefTacheModele = [cle: string, nom: string, phase: string, decalage: number, duree: number, heures: number, predecesseurs: string[]];
+
+function modeleDemo(
+  nom: string, description: string, dureeJours: number, phases: DefPhaseModele[], jalons: DefJalonModele[], taches: DefTacheModele[],
+): ModeleProjet {
+  return {
+    id: nouvelId(), nom, description, dureeJours,
+    phases: phases.map(([n, decalageJours, duree, budgetHeures], i) => ({
+      cle: `ph${i + 1}`, nom: n, couleur: PALETTE_PROJETS[i % PALETTE_PROJETS.length], decalageJours, dureeJours: duree, budgetHeures,
+    })),
+    jalons: jalons.map(([n, decalageJours]) => ({ nom: n, decalageJours })),
+    taches: taches.map(([cle, n, phaseCle, decalageJours, duree, heuresEstimees, predecesseurCles]) => ({
+      cle, nom: n, phaseCle, decalageJours, dureeJours: duree, heuresEstimees, predecesseurCles,
+    })),
+  };
+}
+
+function creerModelesDemo(): ModeleProjet[] {
+  return [
+    modeleDemo('Site web', "Création ou refonte d'un site vitrine ou institutionnel.", 90,
+      [['Cadrage', 0, 14, 40], ['Conception', 14, 21, 120], ['Réalisation', 35, 35, 320], ['Recette et mise en ligne', 70, 20, 80]],
+      [['Validation des maquettes', 34], ['Mise en recette', 69], ['Mise en ligne', 89]],
+      [
+        ['t1', 'Atelier de cadrage', 'ph1', 0, 5, 24, []],
+        ['t2', 'Rédaction du cahier des charges', 'ph1', 5, 9, 16, ['t1']],
+        ['t3', 'Maquettes des pages', 'ph2', 14, 14, 80, ['t2']],
+        ['t4', 'Charte graphique', 'ph2', 28, 7, 40, ['t3']],
+        ['t5', 'Intégration des pages', 'ph3', 35, 21, 160, ['t4']],
+        ['t6', 'Gestion des contenus', 'ph3', 56, 14, 160, ['t5']],
+        ['t7', 'Recette', 'ph4', 70, 12, 48, ['t6']],
+        ['t8', 'Mise en ligne', 'ph4', 82, 8, 32, ['t7']],
+      ]),
+    modeleDemo('Application mobile', 'Application iOS et Android, du cadrage à la publication sur les stores.', 120,
+      [['Cadrage', 0, 14, 40], ['Design', 14, 28, 160], ['Développement', 42, 49, 560], ['Tests et publication', 91, 29, 160]],
+      [['Validation du design', 41], ['Version bêta', 90], ['Publication sur les stores', 119]],
+      [
+        ['t1', 'Étude des besoins utilisateurs', 'ph1', 0, 14, 40, []],
+        ['t2', 'Parcours et maquettes', 'ph2', 14, 21, 100, ['t1']],
+        ['t3', 'Design system mobile', 'ph2', 35, 7, 60, ['t2']],
+        ['t4', 'API et authentification', 'ph3', 42, 21, 240, ['t3']],
+        ['t5', 'Écrans et navigation', 'ph3', 63, 28, 320, ['t3']],
+        ['t6', 'Tests sur appareils', 'ph4', 91, 14, 80, ['t4', 't5']],
+        ['t7', 'Correction des anomalies', 'ph4', 105, 7, 40, ['t6']],
+        ['t8', 'Soumission aux stores', 'ph4', 112, 8, 40, ['t7']],
+      ]),
+  ];
 }

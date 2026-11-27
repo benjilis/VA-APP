@@ -53,6 +53,7 @@ interface LigneProjet {
           @for (s of statuts; track s) { <mat-option [value]="s">{{ libellesStatut[s] }}</mat-option> }
         </mat-select>
       </mat-form-field>
+      <a matButton="outlined" routerLink="/modeles">Modèles de projet</a>
       @if (peutCreer()) {
         <button matButton="filled" type="button" (click)="nouveau()">Nouveau projet</button>
       }
