@@ -62,3 +62,6 @@ export const TEXTE_SUR_COULEUR: Record<string, string> = {
 export function texteSurCouleur(couleur: string): string {
   return TEXTE_SUR_COULEUR[couleur.toUpperCase()] ?? TEXTE_CLAIR;
 }
+
+/** Écart (en % du planifié) au-delà duquel une ligne « planifié vs réalisé » est en alerte (F28, hypothèse H9). */
+export const ECART_REALISE_ALERTE_PCT = 10;
