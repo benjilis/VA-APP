@@ -1,6 +1,6 @@
 # Planif — application de gestion de projet et de capacité
 
-> Version 0.1 du 2026-11-26. Statut : brouillon à valider.
+> Version 0.2 du 2026-11-27 (lot 2 : F24 à F29). Lot 1 (F01 à F23) livré le 2026-11-26.
 > Sources d'inspiration : [docs/sources-float/float-guides.md](docs/sources-float/float-guides.md) (guides publics de Float : Capacity planning ch. 6, Project planning ch. 1 à 5).
 
 ## 1. Vision
@@ -18,11 +18,13 @@ Cette première version est une **maquette front Angular fonctionnelle** : tous 
 - Projets détaillés : phases, jalons, tâches, dépendances, vue « Plan de projet », baseline.
 - Congés (saisie et approbation) et saisie des temps réalisés.
 - Rapports : utilisation, budget de projet, rapport d'avancement hebdomadaire.
+- **Lot 2 (v0.2)** : rôles et droits (F24), vue Gantt (F25), chemin critique et marges (F26), décalage en cascade des tâches dépendantes (F27), planifié vs réalisé (F28), modèles de projet (F29).
 
 **Hors périmètre (lot visé si connu) :**
 - API .NET métier et persistance SQLite/PostgreSQL : lot ultérieur « Back-end », après la maquette.
 - Vraie authentification Entra ID (MSAL) : lot ultérieur « Auth réelle ».
-- Gestion fine des droits par rôle : en attente de décision (question Q1).
+- Rôles d'accès personnalisables par l'admin (matrice éditable) : non planifié (F24 fixe une matrice).
+- Postes non nominatifs (placeholders), pipeline et scénarios de prévision, nivellement des ressources, décalage global d'un projet, rentabilité et taux par profil, centre d'alertes et heures supplémentaires, tendances historiques, vues enregistrées, notifications, validation des provisoires par la personne, demandes de renfort, estimations de projet, chronomètre : écartés du lot 2 (décision du 2026-11-27), candidats pour un lot ultérieur.
 - Notifications (e-mail, Slack, mobile), synchronisation avec un agenda externe : non planifié.
 - Modèles de plans réutilisables, registre des risques, matrice RACI, journal des changements : non planifié.
 - Export PDF / Excel : non planifié.
@@ -69,6 +71,10 @@ Seule source de ces valeurs. Les features y renvoient par leur nom.
 | `PERF_NB_PERSONNES` | 50 | personnes | Seuil de performance du planning |
 | `PERF_NB_JOURS` | 31 | jours | Seuil de performance du planning |
 | `PERF_RENDU_MAX_MS` | 1000 | ms | Seuil de performance du planning |
+| `GANTT_ZOOMS` | Jour, Semaine, Mois | — | Échelles de la vue Gantt (F25) ; défaut Semaine |
+| `GANTT_LARGEUR_JOUR_PX` | 32 / 12 / 4 | px par jour | Largeur d'un jour selon le zoom Jour / Semaine / Mois (F25) |
+| `ECART_REALISE_ALERTE_PCT` | 10 | % | Écart planifié / réalisé au-delà duquel une ligne est en alerte (F28) — *Hypothèse H9* |
+| `MODELE_NOM_MAX` | 200 | caractères | Nom d'un modèle de projet (F29) |
 
 ## 5. Features
 
@@ -505,6 +511,142 @@ Les compétences communes (Angular, SQL…) sont une seule entrée du catalogue,
 
 ---
 
+> **Lot 2 de la maquette (v0.2).** Les features F24 à F29 s'ajoutent à l'existant sans le réécrire. Sources : [float-guides-lot2-a.md](docs/sources-float/float-guides-lot2-a.md) (Resource planning, Resource tracking) et [float-guides-lot2-b.md](docs/sources-float/float-guides-lot2-b.md) (Project scheduling). Toujours front uniquement, services mockés.
+
+### F24 — Rôles et droits
+**Objectif :** limiter ce que chacun peut voir et modifier selon son rôle, pour que la maquette reflète l'usage réel.
+**User story :** En tant qu'administrateur, je veux que les membres ne puissent ni modifier le planning ni voir les montants, et que les chefs de projet ne modifient que leurs projets, afin de protéger les données.
+**Dépendances :** F03, toutes les features existantes (écrans à adapter).
+**Priorité :** Indispensable
+**Critères d'acceptation :**
+| ID | Critère (mesurable) | Vérification |
+|---|---|---|
+| F24-C1 | Les droits sont donnés par une matrice unique (rôle × action) définie dans un seul fichier, conforme au tableau `MATRICE_DROITS` des Notes ; une fonction `peut(utilisateur, action, contexte?)` répond pour tous les écrans. | auto |
+| F24-C2 | Un utilisateur avec plusieurs rôles cumule leurs droits (ex. Admin + ProjectManager = droits Admin). Un utilisateur sans rôle connu a les droits « Member ». | auto |
+| F24-C3 | Un chef de projet (rôle ProjectManager sans Admin) peut créer, modifier, supprimer et déplacer les affectations, phases, jalons, tâches, baselines et rapports **uniquement sur les projets dont il est chef** (`chefDeProjetId` = sa fiche Personne, rapprochée par e-mail) ; sur les autres projets, les boutons d'édition sont absents et les blocs de la grille ne sont ni déplaçables ni cliquables en modification. | auto |
+| F24-C4 | Un membre (Member seul) voit le planning, les projets, les personnes et les rapports d'utilisation en lecture seule ; il peut créer et modifier **ses** congés (personne = lui) et **ses** saisies de temps ; il ne voit aucun montant (`DEVISE`) : colonnes et indicateurs en devise sont masqués (onglet Budget : heures seules ; liste des projets : budget montant affiché « — »). | auto |
+| F24-C5 | Seul l'Admin accède à Paramètres : l'entrée « Paramètres » n'apparaît pas dans la barre latérale pour les autres rôles, et l'ouverture directe de `/parametres` redirige vers `/planning` avec la notification « Vous n'avez pas accès à cette page. ». | auto |
+| F24-C6 | Approbation des congés (F18) : réservée à l'Admin et aux chefs de projet ; l'onglet « À approuver » et le badge de la barre latérale sont absents pour un membre. Remplace l'hypothèse H1 de Q1. | auto |
+| F24-C7 | Gestion des personnes, profils et compétences (F04, F23) : réservée à l'Admin ; lecture seule pour les autres. | auto |
+| F24-C8 | Le jeu de comptes simulés compte 3 comptes : Alice Admin (Admin, ProjectManager), Camille Lefèvre (ProjectManager), Bob Membre (Member), chacun rapproché d'une personne du jeu de démo par e-mail (F03-C5). L'écran de connexion affiche le rôle sous chaque compte. | auto |
+| F24-C9 | L'en-tête affiche le rôle principal de l'utilisateur connecté (« Administrateur », « Chef de projet » ou « Membre ») à côté de son nom. | manuelle |
+**Cas limites et erreurs :** action interdite déclenchée malgré tout (appel direct d'un service depuis la console) : non traité (maquette, pas de sécurité réelle côté front). Chef de projet sans fiche Personne : droits « Member ».
+**Hors périmètre :** rôles personnalisables par l'admin (matrice éditable), droits par équipe, sécurité côté back (lot back-end).
+**Notes pour l'implémentation :** `MATRICE_DROITS` (*Hypothèse H8*) :
+
+| Action | Admin | ProjectManager | Member |
+|---|---|---|---|
+| Voir planning, projets, personnes, rapports | oui | oui | oui |
+| Voir les montants (devise, taux) | oui | oui | non |
+| Modifier projets (fiche, phases, jalons, tâches, baseline, rapport hebdo) et leurs affectations | tous | ses projets | non |
+| Créer un projet | oui | oui (il en devient chef) | non |
+| Saisir ses congés / ses temps | oui | oui | oui |
+| Saisir les congés / temps d'un autre | oui | non | non |
+| Approuver / refuser les congés | oui | oui | non |
+| Personnes, profils, compétences | oui | lecture | lecture |
+| Paramètres | oui | non | non |
+| Modèles de projet (F29) : créer, modifier | oui | oui | non |
+
+---
+
+### F25 — Vue Gantt du projet
+**Objectif :** voir l'enchaînement des phases, tâches, dépendances et jalons d'un projet sur une ligne de temps.
+**User story :** En tant que chef de projet, je veux un diagramme de Gantt de mon projet afin de visualiser l'ordre des travaux et leurs dépendances.
+**Dépendances :** F13, F14, F24
+**Priorité :** Important
+**Critères d'acceptation :**
+| ID | Critère (mesurable) | Vérification |
+|---|---|---|
+| F25-C1 | La fiche projet a un nouvel onglet « Gantt » (`/projets/:id/gantt`) entre « Tâches » et « Budget ». | auto |
+| F25-C2 | Le Gantt liste, dans l'ordre : chaque phase (barre de synthèse de sa date de début à sa date de fin), puis les tâches de la phase triées par date de début ; les tâches sans phase sont regroupées sous « Sans phase » en dernier. | auto |
+| F25-C3 | Chaque tâche est une barre de `dateDebut` à `dateFin` incluses ; position et largeur = nombre de jours depuis le début de l'échelle × `GANTT_LARGEUR_JOUR_PX` du zoom courant. Les jalons sont des losanges à leur date. Une ligne verticale marque aujourd'hui. | auto |
+| F25-C4 | Chaque dépendance fin → début est tracée par une flèche du bout de la barre du prédécesseur au début de la barre du successeur ; une dépendance en conflit (F14-C3) est tracée en couleur d'alerte. | auto |
+| F25-C5 | Sélecteur de zoom `GANTT_ZOOMS` (défaut Semaine) ; l'échelle couvre du début à la fin du projet (dates du projet, élargies aux tâches et jalons qui en sortent) ; bouton « Aujourd'hui » qui fait défiler jusqu'à la date du jour. | auto |
+| F25-C6 | Une colonne gauche fixe affiche pour chaque ligne : nom, personne assignée (tâches), dates, et pour les tâches une barre de progression selon le statut (À faire 0 %, En cours 50 %, Terminée 100 %). | auto |
+| F25-C7 | Clic sur une barre de tâche → dialogue `TacheFormulaire` (F14) en modification, si l'utilisateur a le droit (F24-C3). | auto |
+| F25-C8 | Glisser une barre horizontalement décale ses dates (durée conservée) ; tirer son bord droit change sa date de fin ; les changements passent par la règle de F27 (cascade). Réservé aux utilisateurs autorisés. | manuelle |
+| F25-C9 | Rendu lisible : barres aux couleurs de la phase, losanges des jalons au statut distinct, flèches qui ne se superposent pas aux libellés, en-tête de l'échelle collant au défilement vertical. | manuelle |
+**Cas limites et erreurs :** projet sans tâche → « Aucune tâche à afficher. Ajoutez des tâches dans l'onglet Tâches. » ; tâche dont la phase a été supprimée → sous « Sans phase ».
+**Hors périmètre :** export image/PDF, dépendances autres que fin → début, sous-tâches.
+
+---
+
+### F26 — Chemin critique et marges
+**Objectif :** identifier les tâches qui conditionnent directement la date de fin du projet.
+**User story :** En tant que chef de projet, je veux voir le chemin critique et la marge de chaque tâche afin de savoir où un retard décale la livraison.
+**Dépendances :** F14, F25
+**Priorité :** Important
+**Critères d'acceptation :**
+| ID | Critère (mesurable) | Vérification |
+|---|---|---|
+| F26-C1 | Durée d'une tâche = nombre de jours ouvrés (paramètres F06, jours fériés ignorés dans ce calcul) entre `dateDebut` et `dateFin` inclus. | auto |
+| F26-C2 | Fin du projet au sens du calcul = plus grande `dateFin` des tâches du projet. Pour chaque tâche : fin au plus tard = fin du projet si elle n'a aucun successeur, sinon (plus petit début au plus tard de ses successeurs) − 1 jour ouvré ; début au plus tard = fin au plus tard − (durée − 1) jours ouvrés ; marge totale = jours ouvrés entre `dateFin` et la fin au plus tard (0 si égales, négatif si la tâche finit après). | auto |
+| F26-C3 | Une tâche est critique si sa marge totale ≤ 0. Exemple de référence : A (lun.–mer.) → B (jeu.–ven.) et C (jeu. seul) sans successeur ; fin du projet = ven. ; A et B critiques (marge 0), C marge 1 jour. | auto |
+| F26-C4 | Le Gantt a un interrupteur « Chemin critique » (désactivé par défaut) ; activé, les barres critiques et les flèches entre tâches critiques sont mises en évidence (marqueur `data-critique="true"`), les autres atténuées. | auto |
+| F26-C5 | Une colonne « Marge » affiche la marge de chaque tâche en jours ouvrés (« 0 j », « 3 j », « −2 j ») ; une marge négative est signalée en alerte. | auto |
+| F26-C6 | Un cycle de dépendances dans les données (normalement interdit par F14-C4) n'empêche pas l'affichage : le calcul ignore les tâches du cycle et affiche « Le calcul du chemin critique ignore des dépendances circulaires. ». | auto |
+**Cas limites et erreurs :** projet sans tâche ou sans dépendance → toutes les tâches qui finissent à la fin du projet sont critiques.
+**Hors périmètre :** marge libre, nivellement automatique, calcul fondé sur la capacité des personnes.
+
+---
+
+### F27 — Décalage en cascade des tâches dépendantes
+**Objectif :** garder un plan cohérent quand une tâche glisse, sans recalculer à la main ses successeurs.
+**User story :** En tant que chef de projet, je veux que retarder une tâche me propose de décaler les tâches qui en dépendent afin de ne pas créer de conflits de dépendance.
+**Dépendances :** F14, F25
+**Priorité :** Important
+**Critères d'acceptation :**
+| ID | Critère (mesurable) | Vérification |
+|---|---|---|
+| F27-C1 | Quand la `dateFin` d'une tâche est repoussée (formulaire F14 ou Gantt F25) et qu'au moins un successeur commencerait avant le lendemain de cette nouvelle fin, une confirmation s'affiche : « Décaler N tâche(s) dépendante(s) pour respecter les dépendances ? » avec « Décaler » et « Ne pas décaler ». | auto |
+| F27-C2 | « Décaler » : chaque successeur en conflit est déplacé pour commencer le jour calendaire suivant la fin de son prédécesseur le plus tardif, durée en jours calendaires conservée ; la règle s'applique récursivement à ses propres successeurs ; chaque tâche n'est déplacée qu'une fois par opération. | auto |
+| F27-C3 | « Ne pas décaler » : seule la tâche modifiée change ; les conflits restent signalés (F14-C3, F25-C4). | auto |
+| F27-C4 | Avancer une tâche (fin plus tôt) ne déplace jamais les successeurs. | auto |
+| F27-C5 | Après un décalage en cascade, la notification « N tâche(s) décalée(s). » propose « Annuler », qui restaure toutes les tâches touchées pendant 5 s. | auto |
+**Cas limites et erreurs :** successeur appartenant à un projet sur lequel l'utilisateur n'a pas le droit d'écrire : impossible (dépendances limitées au même projet, F14-C2). Cycle présent dans les données : la cascade s'arrête sur les tâches déjà déplacées.
+**Hors périmètre :** décalage des affectations liées aux tâches (repoussé : Q12), décalage des phases et jalons.
+
+---
+
+### F28 — Planifié vs réalisé
+**Objectif :** mesurer l'écart entre le temps planifié et le temps réellement saisi, et la part facturable du travail.
+**User story :** En tant que responsable, je veux comparer le planifié et le réalisé par projet et par personne afin de corriger les estimations et suivre la part facturable.
+**Dépendances :** F08, F19, F20, F24
+**Priorité :** Important
+**Critères d'acceptation :**
+| ID | Critère (mesurable) | Vérification |
+|---|---|---|
+| F28-C1 | La page Rapports a deux onglets : « Utilisation » (rapport F20 existant, inchangé, onglet par défaut) et « Planifié vs réalisé ». L'onglet actif est reflété dans l'URL (`/rapports?vue=realise` pour le second) et restauré au rechargement. | auto |
+| F28-C2 | Même sélecteur de période que F20-C1. Pour la période : planifié = heures des affectations confirmées sur les jours travaillés (F08) ; réalisé = somme des saisies de temps ; écart = réalisé − planifié en heures et en % du planifié (« — » si planifié = 0). | auto |
+| F28-C3 | Tableau par projet (nom, planifié, réalisé, écart h, écart %), avec une ligne « Hors projet planifié » pour les saisies sur des projets sans affectation dans la période ; ligne en alerte si |écart %| > `ECART_REALISE_ALERTE_PCT`. | auto |
+| F28-C4 | Bascule « Par projet » / « Par personne » : le tableau par personne a les mêmes colonnes, regroupable par équipe ou profil comme F20-C3. | auto |
+| F28-C5 | Indicateurs globaux : planifié, réalisé, écart, taux de réalisation (réalisé / planifié en %), heures facturables (saisies sur projets `facturable = true`), heures non facturables, part facturable (%). | auto |
+| F28-C6 | Un membre (F24-C4) ne voit que ses propres lignes dans la vue « Par personne » et seulement les projets où il a du planifié ou du réalisé. | auto |
+| F28-C7 | Un graphique par semaine compare planifié et réalisé (barres groupées), avec la part facturable du réalisé. | manuelle |
+**Cas limites et erreurs :** période sans saisie → réalisé 0 et « Aucune saisie de temps sur cette période. » ; période sans jour ouvré → message de F20.
+**Hors périmètre :** montants (le volet financier reste dans F21), export.
+
+---
+
+### F29 — Modèles de projet
+**Objectif :** démarrer un projet en quelques secondes à partir d'une structure type déjà éprouvée.
+**User story :** En tant que chef de projet, je veux créer un projet à partir d'un modèle afin de ne pas ressaisir les phases, jalons et tâches habituels.
+**Dépendances :** F05, F13, F14, F24
+**Priorité :** Souhaitable
+**Critères d'acceptation :**
+| ID | Critère (mesurable) | Vérification |
+|---|---|---|
+| F29-C1 | Un modèle contient : nom (obligatoire, ≤ `MODELE_NOM_MAX`, unique), description, durée totale en jours, phases (nom, couleur, décalage de début et durée en jours depuis le début du projet, budget heures facultatif), jalons (nom, décalage en jours), tâches (nom, phase, décalage, durée, heures estimées, prédécesseurs). Les dates ne sont jamais stockées dans un modèle, seulement des décalages. | auto |
+| F29-C2 | Depuis la fiche d'un projet, « Enregistrer comme modèle » crée un modèle à partir de ses phases, jalons et tâches (décalages calculés depuis la date de début du projet, dépendances conservées, personnes et affectations non copiées). | auto |
+| F29-C3 | Le dialogue « Nouveau projet » propose « Partir d'un modèle » (liste des modèles, facultatif) ; avec un modèle et une date de début, la création génère phases, jalons et tâches aux dates = date de début + décalages, statut des tâches « À faire », dépendances recâblées vers les nouvelles tâches ; la date de fin du projet est préremplie = date de début + durée du modèle − 1. | auto |
+| F29-C4 | La page Projets a un bouton « Modèles de projet » qui ouvre la page `/modeles` : liste des modèles (nom, nombre de phases, de jalons, de tâches, durée), aperçu de la structure, renommer et supprimer (confirmation « Supprimer le modèle « <nom> » ? »). Lecture pour tous ; renommer, supprimer et « Enregistrer comme modèle » réservés à l'Admin et aux chefs de projet (F24). | auto |
+| F29-C5 | Le jeu de démonstration contient 2 modèles : « Site web » et « Application mobile », chacun avec au moins 4 phases, 2 jalons et 6 tâches avec dépendances. | auto |
+| F29-C6 | Nom de modèle en double → « Un modèle porte déjà ce nom. ». | auto |
+**Cas limites et erreurs :** modèle sans tâche → autorisé (phases et jalons seuls) ; date de début d'un week-end → les dates générées restent calendaires (pas d'ajustement).
+**Hors périmètre :** affectations types par profil dans le modèle, modèles partagés entre organisations, import/export.
+
+---
+
 ## 6. Definition of Done
 
 Applicable à chaque lot :
@@ -520,7 +662,7 @@ Applicable à chaque lot :
 
 | # | Sujet | Hypothèse / question | Réponse par défaut | Décision |
 |---|---|---|---|---|
-| Q1 | Rôles et droits | Quels rôles et qui peut faire quoi (projets, affectations, approbation des congés, paramètres) ? | **H1** : aucun droit différencié dans la maquette, les rôles Entra (Admin, ProjectManager, Member) sont seulement affichés. | Non décidé (« je ne sais pas trop ») |
+| Q1 | Rôles et droits | Quels rôles et qui peut faire quoi (projets, affectations, approbation des congés, paramètres) ? | **H1** : aucun droit différencié dans la maquette, les rôles Entra (Admin, ProjectManager, Member) sont seulement affichés. | Décidé le 2026-11-27 : rôles et droits traités par F24 (matrice H8), H1 remplacée |
 | Q2 | Heures/jour par défaut | 7 h (8 h moins la pause déjeuner, exemple Float) ou 8 h ? | **H2** : 7 h | À valider |
 | Q3 | Seuil de sous-utilisation | En dessous de quel taux une personne est-elle sous-utilisée ? | **H3** : 50 % | À valider |
 | Q4 | Devise | Montants en euros uniquement ? | **H4** : EUR, une seule devise | À valider |
@@ -531,6 +673,10 @@ Applicable à chaque lot :
 | Q9 | Source « Management Plan » | Le guide « Project Management Plan » n'existe pas sur float.com ; le guide « Project planning » a été pris à la place. Un autre document est-il attendu ? | Garder « Project planning » | À valider |
 | Q10 | Nom de l'application | « Planif » est un nom de travail. | Planif | À valider |
 | Q11 | Profils et compétences de démonstration | Faut-il d'autres profils que les 4 demandés (Designer UX/UI, Testeur QA, DevOps…) et d'autres compétences ? | **H7** : les 4 profils et les compétences de `SEED_PROFILS` (F23) | Décidé : H7 retenue, rien de plus pour la maquette |
+| Q12 | Cascade et affectations | Quand une tâche est décalée en cascade (F27), faut-il aussi décaler les affectations liées à cette tâche (`tacheId`) ? | Non : seules les tâches sont décalées ; les affectations restent et un conflit éventuel se voit dans le planning | À valider |
+| Q13 | Matrice des droits | La matrice `MATRICE_DROITS` (F24, **H8**) convient-elle ? Points sensibles : un chef de projet ne modifie que ses projets ; un membre ne voit aucun montant. | H8 telle que rédigée | À valider |
+| Q14 | Seuil d'écart planifié / réalisé | À partir de quel écart une ligne est-elle en alerte ? | **H9** : 10 % (`ECART_REALISE_ALERTE_PCT`) | À valider |
+| Q15 | Sources Float restantes | Le guide « Resource management » (11 chapitres) et les chapitres 1 à 5 de « Capacity planning » n'ont pas été collectés. | Non collectés pour ce lot | Décidé : non inclus au lot 2 |
 
 ## 8. Journal des modifications
 
@@ -538,3 +684,5 @@ Applicable à chaque lot :
 |---|---|---|---|
 | 2026-11-26 | Création du document (v0.1) : maquette front, tous les modules, unité heures/jour, Angular Material + grille maison | F01 à F22 | Utilisateur (cadrage) |
 | 2026-11-26 | Ajout de F23 Profils métier et compétences (demande d'un collègue) : profil obligatoire par personne, compétences issues du catalogue du profil avec ajouts possibles. F04-C4 : les champs « rôle » et « tags » sont remplacés par profil et compétences. | F23 (nouvelle), F04, F12, F20 | Utilisateur |
+| 2026-11-26 | Correctif : le jeu de démo est persisté dès le premier chargement (liens directs stables), test de non-régression F02-C4 ajouté | F02 | Orchestrateur |
+| 2026-11-27 | Version 0.2 (lot 2 de la maquette) : ajout de F24 Rôles et droits (remplace H1 de Q1 ; F18, F04, F23, F21 deviennent soumis aux droits), F25 Vue Gantt, F26 Chemin critique, F27 Décalage en cascade, F28 Planifié vs réalisé (nouvel onglet de Rapports, F20 inchangé), F29 Modèles de projet. Nouveaux paramètres GANTT_ZOOMS, GANTT_LARGEUR_JOUR_PX, ECART_REALISE_ALERTE_PCT, MODELE_NOM_MAX. Q12 à Q15 ajoutées. | F24 à F29 (nouvelles), F03, F04, F18, F20, F21, F23 | Utilisateur (périmètre), orchestrateur (rédaction) |

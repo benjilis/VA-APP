@@ -11,6 +11,9 @@ Chaque lot est livrable et vérifiable seul, dans l'ordre des dépendances. Les 
 | 4 | Projets détaillés | F13, F14, F15, F16 | Livré |
 | 5 | Congés et temps | F17, F18, F19 | Livré |
 | 6 | Rapports | F20, F21, F22 | Livré |
+| 7 | Rôles et droits (lot 2 de la maquette) | F24 | Proposé |
+| 8 | Ordonnancement : Gantt, chemin critique, cascade | F25, F26, F27 | Proposé |
+| 9 | Pilotage et modèles | F28, F29 | Proposé |
 
 ---
 
@@ -86,6 +89,40 @@ Pic : 4 duos (vague 3). Total : 14 passages de duo.
 - Testeurs : `role-testeur`.
 - Contrôleur : `role-controleur-mecanique`.
 - Orchestrateur, en fin de vague, sur la maquette lancée : `design:design-critique` (critères `manuelle`) et `design:accessibility-review` (contraste AA, clavier). `design:ux-copy` si des messages sont à revoir.
+
+---
+
+## Lot 2 de la maquette (CDC v0.2) — proposé, à valider
+
+### Lot 7 — Rôles et droits
+**Features :** F24.
+**Valeur livrée :** la maquette se comporte différemment selon le compte (Admin, Chef de projet, Membre) ; Q1 est fermée.
+**Pourquoi en premier :** F24 touche presque tous les écrans existants (boutons d'édition, montants, Paramètres, congés). Le faire avant les lots 8 et 9 évite de modifier deux fois les mêmes fichiers, et les nouveaux écrans naissent déjà soumis aux droits.
+**Risques :** beaucoup de fichiers touchés en même temps → un seul service de droits (`peut(...)`) et une directive ou un helper unique pour masquer les actions ; découpage en 3 duos par zone d'écrans (planning ; projets et fiche ; personnes, congés, temps, rapports, paramètres, shell) avec le service de droits livré en premier par l'orchestrateur.
+**Definition of Ready :** Q13 (matrice des droits) validée ou H8 acceptée.
+
+### Lot 8 — Ordonnancement
+**Features :** F25 Vue Gantt, F26 Chemin critique, F27 Cascade.
+**Valeur livrée :** un chef de projet voit l'enchaînement de son projet, son chemin critique, et retarder une tâche décale proprement ses successeurs.
+**Risques :** calculs de dates en jours ouvrés (F26) → fonctions pures testées avec l'exemple de référence F26-C3 ; glisser-déposer dans le Gantt (manuel).
+**Definition of Ready :** lot 7 fusionné ; Q12 tranchée.
+
+### Lot 9 — Pilotage et modèles
+**Features :** F28 Planifié vs réalisé, F29 Modèles de projet.
+**Valeur livrée :** suivi de l'écart prévu / réalisé et de la part facturable ; création de projet à partir d'un modèle.
+**Risques :** F29 touche le jeu de démo (2 modèles) et le dialogue « Nouveau projet » → contrat du modèle écrit par l'orchestrateur avant le lancement.
+**Definition of Ready :** lot 7 fusionné ; Q14 tranchée.
+
+### Proposition d'orchestration du lot 2
+Même fonctionnement que le lot 1 (duos testeur + développeur Sonnet, contrôle Haiku, 4 duos au maximum).
+
+| Vague | Lot | Duos en parallèle | Contenu par duo |
+|---|---|---|---|
+| 5 | 7 | 3 | **D1** droits du planning (grille, dialogue, filtres) · **D2** projets, fiche et onglets · **D3** personnes, profils, congés, temps, rapports, paramètres, shell et comptes simulés |
+| 6 | 8 et 9 | 4 | **D1** F25 Gantt · **D2** F26 chemin critique (fonctions pures) puis branchement · **D3** F28 planifié vs réalisé · **D4** F29 modèles de projet |
+| 6b | 8 | 1 | **D1** F27 cascade (formulaire de tâche + Gantt), après fusion de F25 et F26 |
+
+Pic : 4 duos. Avant la vague 5, l'orchestrateur écrit le service de droits (`peut(...)`, matrice H8) et le troisième compte simulé, pour que les 3 duos partent sur la même base.
 
 ---
 
