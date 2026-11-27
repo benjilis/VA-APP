@@ -5,6 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
 import { map, switchMap } from 'rxjs';
+import { injecterDroits } from '../../../core/auth/injecter-droits';
 import { Projet } from '../../../core/domain/projet.model';
 import { ProjetService } from '../../../core/services/projet.service';
 import { formatFr } from '../../../core/utils/dates';
@@ -49,7 +50,9 @@ type Recherche = Projet | 'absent' | null;
             <span>Du {{ formatFr(p.dateDebut) }} au {{ formatFr(p.dateFin) }}</span>
           </p>
         </div>
-        <button matButton="outlined" type="button" (click)="modifier(p)">Modifier</button>
+        @if (peutModifier(p)) {
+          <button matButton="outlined" type="button" (click)="modifier(p)">Modifier</button>
+        }
       </header>
       <app-onglets-nav [base]="base()" [onglets]="onglets" etiquette="Sections du projet" />
       <section class="onglet-contenu"><router-outlet /></section>
@@ -70,6 +73,7 @@ export class ProjetFiche {
   private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly projets = inject(ProjetService);
+  private readonly droits = injecterDroits();
 
   private readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), { initialValue: '' });
 
@@ -91,6 +95,10 @@ export class ProjetFiche {
   protected readonly libellesStatut = LIBELLES_STATUT;
   protected readonly formatFr = formatFr;
   protected readonly base = computed(() => `/projets/${this.id()}`);
+
+  protected peutModifier(projet: Projet): boolean {
+    return this.droits?.modifierProjet(projet) ?? true;
+  }
 
   protected modifier(projet: Projet): void {
     this.dialog.open<ProjetFormulaire, DonneesProjetFormulaire>(ProjetFormulaire, {

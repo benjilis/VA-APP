@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, effect, inject, signal, untracked } from '@angular/core';
+import { injecterDroits } from '../../../../../core/auth/injecter-droits';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -57,7 +58,9 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
         </label>
         <span class="rapport-espace"></span>
         <button matButton="outlined" type="button" (click)="imprimer()">Imprimer</button>
-        <button matButton="filled" type="button" [disabled]="!enregistrable()" (click)="enregistrer(projet.id)">Enregistrer</button>
+        @if (peutModifier()) {
+          <button matButton="filled" type="button" [disabled]="!enregistrable()" (click)="enregistrer(projet.id)">Enregistrer</button>
+        }
       </div>
 
       <article class="rapport-imprimable" [attr.aria-label]="'Rapport hebdomadaire de ' + projet.nom">
@@ -118,13 +121,17 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
         <div class="rapport-libres">
           <label class="rapport-libre">
             <span class="rapport-libelle">Risques</span>
-            <textarea rows="5" aria-label="Risques" [value]="risques()" (input)="risques.set(valeur($event))"></textarea>
-            <span class="rapport-compteur" [class.rapport-erreur]="risques().length > max">{{ risques().length }} / {{ max }}</span>
+            <textarea rows="5" aria-label="Risques" [readOnly]="!peutModifier()" [value]="risques()" (input)="risques.set(valeur($event))"></textarea>
+            @if (peutModifier()) {
+              <span class="rapport-compteur" [class.rapport-erreur]="risques().length > max">{{ risques().length }} / {{ max }}</span>
+            }
           </label>
           <label class="rapport-libre">
             <span class="rapport-libelle">Actions</span>
-            <textarea rows="5" aria-label="Actions" [value]="actions()" (input)="actions.set(valeur($event))"></textarea>
-            <span class="rapport-compteur" [class.rapport-erreur]="actions().length > max">{{ actions().length }} / {{ max }}</span>
+            <textarea rows="5" aria-label="Actions" [readOnly]="!peutModifier()" [value]="actions()" (input)="actions.set(valeur($event))"></textarea>
+            @if (peutModifier()) {
+              <span class="rapport-compteur" [class.rapport-erreur]="actions().length > max">{{ actions().length }} / {{ max }}</span>
+            }
           </label>
         </div>
       </article>
@@ -187,6 +194,7 @@ export class ProjetRapport {
   private readonly joursFeriesService = inject(JourFerieService);
   private readonly parametresService = inject(ParametresService);
   private readonly notifications = inject(NotificationService);
+  private readonly droits = injecterDroits();
 
   protected readonly max = LONGUEUR_NOTE_MAX;
   protected readonly formatFr = formatFr;
@@ -234,6 +242,15 @@ export class ProjetRapport {
     this.donnees()?.rapports.find((r) => r.projetId === this.projetId() && r.semaine === this.semaine()),
   );
 
+  /** F24-C3, C4 : droit de rédiger le rapport de ce projet (sans authentification, rien n'est restreint). */
+  protected readonly peutModifier = computed(() => {
+    const droits = this.droits;
+    if (!droits) return true;
+    droits.role();
+    droits.moi();
+    return droits.modifierProjet(this.donnees()?.projet);
+  });
+
   protected readonly enregistrable = computed(
     () => !this.enCours() && this.risques().length <= LONGUEUR_NOTE_MAX && this.actions().length <= LONGUEUR_NOTE_MAX,
   );
@@ -274,7 +291,7 @@ export class ProjetRapport {
   }
 
   protected enregistrer(projetId: string): void {
-    if (!this.enregistrable()) return;
+    if (!this.peutModifier() || !this.enregistrable()) return;
     const existant = this.existant();
     const valeurs = { risques: this.risques(), actions: this.actions() };
     this.enCours.set(true);

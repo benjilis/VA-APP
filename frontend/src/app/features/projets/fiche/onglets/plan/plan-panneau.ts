@@ -23,7 +23,9 @@ export const LIBELLES_STATUT_JALON: Record<StatutAffiche, string> = {
         <div>
           <div class="entete">
             <h3>Phases</h3>
-            <button matButton="outlined" type="button" data-testid="btn-ajouter-phase" (click)="modifierPhase.emit(null)">Ajouter une phase</button>
+            @if (modifiable()) {
+              <button matButton="outlined" type="button" data-testid="btn-ajouter-phase" (click)="modifierPhase.emit(null)">Ajouter une phase</button>
+            }
           </div>
           <ul>
             @for (p of phases(); track p.id) {
@@ -31,15 +33,17 @@ export const LIBELLES_STATUT_JALON: Record<StatutAffiche, string> = {
                 <span class="pastille" [style.background-color]="p.couleur" aria-hidden="true"></span>
                 <span class="nom">{{ p.nom }}</span>
                 <span class="dates">{{ formatFr(p.dateDebut) }} - {{ formatFr(p.dateFin) }}</span>
-                <button matIconButton type="button" [attr.aria-label]="'Modifier la phase ' + p.nom" (click)="modifierPhase.emit(p)">
-                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon>
-                </button>
-                <button matIconButton type="button" [attr.aria-label]="'Supprimer la phase ' + p.nom" (click)="supprimerPhase.emit(p)">
-                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete</mat-icon>
-                </button>
+                @if (modifiable()) {
+                  <button matIconButton type="button" [attr.aria-label]="'Modifier la phase ' + p.nom" (click)="modifierPhase.emit(p)">
+                    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon>
+                  </button>
+                  <button matIconButton type="button" [attr.aria-label]="'Supprimer la phase ' + p.nom" (click)="supprimerPhase.emit(p)">
+                    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete</mat-icon>
+                  </button>
+                }
               </li>
             } @empty {
-              <li class="aucun">Aucune phase. Ajoutez-en une pour découper le projet.</li>
+              <li class="aucun">{{ modifiable() ? 'Aucune phase. Ajoutez-en une pour découper le projet.' : 'Aucune phase.' }}</li>
             }
           </ul>
         </div>
@@ -47,7 +51,9 @@ export const LIBELLES_STATUT_JALON: Record<StatutAffiche, string> = {
         <div>
           <div class="entete">
             <h3>Jalons</h3>
-            <button matButton="outlined" type="button" data-testid="btn-ajouter-jalon" (click)="modifierJalon.emit(null)">Ajouter un jalon</button>
+            @if (modifiable()) {
+              <button matButton="outlined" type="button" data-testid="btn-ajouter-jalon" (click)="modifierJalon.emit(null)">Ajouter un jalon</button>
+            }
           </div>
           <ul>
             @for (j of jalons(); track j.id) {
@@ -56,15 +62,17 @@ export const LIBELLES_STATUT_JALON: Record<StatutAffiche, string> = {
                 <span class="nom">{{ j.nom }}</span>
                 <span class="dates">{{ formatFr(j.date) }}</span>
                 <span class="statut" [class.retard]="j.statutAffiche === 'en_retard'" data-testid="jalon-statut">{{ libelles[j.statutAffiche] }}</span>
-                <button matIconButton type="button" [attr.aria-label]="'Modifier le jalon ' + j.nom" (click)="modifierJalon.emit(j)">
-                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon>
-                </button>
-                <button matIconButton type="button" [attr.aria-label]="'Supprimer le jalon ' + j.nom" (click)="supprimerJalon.emit(j)">
-                  <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete</mat-icon>
-                </button>
+                @if (modifiable()) {
+                  <button matIconButton type="button" [attr.aria-label]="'Modifier le jalon ' + j.nom" (click)="modifierJalon.emit(j)">
+                    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon>
+                  </button>
+                  <button matIconButton type="button" [attr.aria-label]="'Supprimer le jalon ' + j.nom" (click)="supprimerJalon.emit(j)">
+                    <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete</mat-icon>
+                  </button>
+                }
               </li>
             } @empty {
-              <li class="aucun">Aucun jalon. Ajoutez-en un pour repérer une échéance.</li>
+              <li class="aucun">{{ modifiable() ? 'Aucun jalon. Ajoutez-en un pour repérer une échéance.' : 'Aucun jalon.' }}</li>
             }
           </ul>
         </div>
@@ -94,6 +102,8 @@ export const LIBELLES_STATUT_JALON: Record<StatutAffiche, string> = {
 export class PlanPanneau {
   readonly phases = input.required<Phase[]>();
   readonly jalons = input.required<JalonAffiche[]>();
+  /** F24 : sans droit de modification, les boutons d'ajout, de modification et de suppression sont absents. */
+  readonly modifiable = input(true);
   /** `null` = création. */
   readonly modifierPhase = output<Phase | null>();
   readonly supprimerPhase = output<Phase>();

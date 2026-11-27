@@ -1,10 +1,11 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute } from '@angular/router';
 import { combineLatest, map, switchMap } from 'rxjs';
+import { injecterDroits } from '../../../../../core/auth/injecter-droits';
 import { ContexteCapacite } from '../../../../../core/capacity';
 import { DEVISE } from '../../../../../core/domain/constantes';
 import { IsoDate } from '../../../../../core/domain/commun.model';
@@ -66,18 +67,24 @@ function signe(n: number, format: (v: number) => string): string {
           <div class="indicateur" data-testid="indicateur-budget">
             <h2>Budget</h2>
             <p class="heures">{{ heures(s.budgetHeures) }}</p>
-            <p class="montant">{{ montant(s.budgetMontant) }}</p>
+            @if (montants()) {
+              <p class="montant">{{ montant(s.budgetMontant) }}</p>
+            }
           </div>
         }
         <div class="indicateur" data-testid="indicateur-planifie">
           <h2>Planifié</h2>
           <p class="heures">{{ heures(s.planifieHeures) }}</p>
-          <p class="montant">{{ montant(s.planifieMontant) }}</p>
+          @if (montants()) {
+            <p class="montant">{{ montant(s.planifieMontant) }}</p>
+          }
         </div>
         <div class="indicateur" data-testid="indicateur-realise">
           <h2>Réalisé à date</h2>
           <p class="heures">{{ heures(s.realiseHeures) }}</p>
-          <p class="montant">{{ montant(s.realiseMontant) }}</p>
+          @if (montants()) {
+            <p class="montant">{{ montant(s.realiseMontant) }}</p>
+          }
         </div>
         @if (!s.aucunBudget) {
           <div class="indicateur" data-testid="indicateur-reste" [class.alerte]="s.depasse" [attr.data-alerte]="s.depasse ? 'true' : null">
@@ -89,17 +96,19 @@ function signe(n: number, format: (v: number) => string): string {
               }
             </h2>
             <p class="heures">{{ heures(s.resteHeures) }}</p>
-            <p class="montant">{{ montant(s.resteMontant) }}</p>
+            @if (montants()) {
+              <p class="montant">{{ montant(s.resteMontant) }}</p>
+            }
           </div>
         }
       </section>
-      @if (s.tauxManquant) {
+      @if (s.tauxManquant && montants()) {
         <p class="taux-manquant" data-testid="taux-manquant">
           <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">info</mat-icon>
           Montants incomplets : taux manquant pour au moins une personne (comptée à 0 {{ devise }}).
         </p>
       }
-      <app-graphique-budget [points]="v.serie" [unite]="v.projet.typeBudget === 'montant' ? 'montant' : 'heures'" [semaineCourante]="v.semaineCourante" />
+      <app-graphique-budget [points]="v.serie" [unite]="v.projet.typeBudget === 'montant' && montants() ? 'montant' : 'heures'" [semaineCourante]="v.semaineCourante" />
       <div class="detail">
         <section aria-labelledby="titre-phase">
           <h2 id="titre-phase">Détail par phase</h2>
@@ -123,9 +132,9 @@ function signe(n: number, format: (v: number) => string): string {
                 <th scope="col">{{ premiere }}</th>
                 @if (avecBudget) { <th scope="col" class="num">Budget (h)</th> }
                 <th scope="col" class="num">Planifié (h)</th>
-                <th scope="col" class="num">Planifié ({{ devise }})</th>
+                @if (montants()) { <th scope="col" class="num">Planifié ({{ devise }})</th> }
                 <th scope="col" class="num">Réalisé (h)</th>
-                <th scope="col" class="num">Réalisé ({{ devise }})</th>
+                @if (montants()) { <th scope="col" class="num">Réalisé ({{ devise }})</th> }
                 @if (avecBudget) { <th scope="col" class="num">Reste (h)</th> }
               </tr>
             </thead>
@@ -134,13 +143,13 @@ function signe(n: number, format: (v: number) => string): string {
                 <tr>
                   <th scope="row">
                     {{ l.libelle }}
-                    @if (l.tauxManquant) { <span class="puce-taux">taux manquant</span> }
+                    @if (l.tauxManquant && montants()) { <span class="puce-taux">taux manquant</span> }
                   </th>
                   @if (avecBudget) { <td class="num" data-col="budget-heures">{{ heures(l.budgetHeures) }}</td> }
                   <td class="num" data-col="planifie-heures">{{ nombre(l.planifieHeures) }}</td>
-                  <td class="num" data-col="planifie-montant">{{ montant(l.planifieMontant) }}</td>
+                  @if (montants()) { <td class="num" data-col="planifie-montant">{{ montant(l.planifieMontant) }}</td> }
                   <td class="num" data-col="realise-heures">{{ nombre(l.realiseHeures) }}</td>
-                  <td class="num" data-col="realise-montant">{{ montant(l.realiseMontant) }}</td>
+                  @if (montants()) { <td class="num" data-col="realise-montant">{{ montant(l.realiseMontant) }}</td> }
                   @if (avecBudget) {
                     <td class="num" data-col="reste-heures" [class.alerte]="l.resteHeures !== null && l.resteHeures < 0">
                       {{ heures(l.resteHeures) }}
@@ -197,6 +206,9 @@ export class ProjetBudget {
   private readonly parametres = inject(ParametresService);
 
   protected readonly devise = DEVISE;
+  private readonly droits = injecterDroits();
+  /** F24-C4 : sans le droit « voir les montants », seules les heures sont affichées. */
+  protected readonly montants = computed(() => this.droits?.voirMontants() ?? true);
 
   protected readonly etat = toSignal<Etat, Etat>(
     (this.route.parent ?? this.route).paramMap.pipe(

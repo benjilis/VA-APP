@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute } from '@angular/router';
 import { combineLatest, filter, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { injecterDroits } from '../../../../../core/auth/injecter-droits';
 import { Id } from '../../../../../core/domain/commun.model';
 import { StatutTache, Tache } from '../../../../../core/domain/projet.model';
 import { NotificationService } from '../../../../../core/notifications/notification.service';
@@ -15,6 +16,7 @@ import { JourFerieService } from '../../../../../core/services/jour-ferie.servic
 import { ParametresService } from '../../../../../core/services/parametres.service';
 import { PersonneService } from '../../../../../core/services/personne.service';
 import { PhaseService } from '../../../../../core/services/phase.service';
+import { ProjetService } from '../../../../../core/services/projet.service';
 import { TacheService } from '../../../../../core/services/tache.service';
 import { formatFr } from '../../../../../core/utils/dates';
 import { confirmer } from '../../../../../shared/ui/confirmation-dialog';
@@ -42,7 +44,9 @@ const format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
   template: `
     <div class="entete">
       <h2 class="titre">Tâches</h2>
-      <button matButton="filled" type="button" (click)="ajouter()">Ajouter une tâche</button>
+      @if (peutModifier()) {
+        <button matButton="filled" type="button" (click)="ajouter()">Ajouter une tâche</button>
+      }
     </div>
 
     @if (lignes(); as liste) {
@@ -57,7 +61,9 @@ const format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
               <th scope="col">Fin</th>
               <th scope="col" class="num">Heures planifiées / estimées</th>
               <th scope="col">Statut</th>
-              <th scope="col"><span class="visuellement-cache">Actions</span></th>
+              @if (peutModifier()) {
+                <th scope="col"><span class="visuellement-cache">Actions</span></th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -80,6 +86,7 @@ const format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
                 <td data-col="statut">
                   <span class="statut" [attr.data-statut]="l.tache.statut">{{ libellesStatut[l.tache.statut] }}</span>
                 </td>
+                @if (peutModifier()) {
                 <td class="actions">
                   <button matIconButton type="button" [attr.aria-label]="'Modifier ' + l.tache.nom" (click)="modifier(l.tache)">
                     <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">edit</mat-icon>
@@ -88,12 +95,13 @@ const format = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
                     <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">delete</mat-icon>
                   </button>
                 </td>
+                }
               </tr>
             }
           </tbody>
         </table>
       } @else {
-        <p class="vide">Aucune tâche dans ce projet. Ajoutez-en une pour planifier le travail.</p>
+        <p class="vide">{{ peutModifier() ? 'Aucune tâche dans ce projet. Ajoutez-en une pour planifier le travail.' : 'Aucune tâche dans ce projet.' }}</p>
       }
     } @else {
       <mat-progress-bar mode="indeterminate" aria-label="Chargement des tâches" />
@@ -142,6 +150,8 @@ export class ProjetTaches {
   private readonly dialog = inject(MatDialog);
   private readonly tacheService = inject(TacheService);
   private readonly notifications = inject(NotificationService);
+  private readonly droits = injecterDroits();
+  private readonly projets = toSignal(inject(ProjetService).watchAll(), { initialValue: [] });
 
   private readonly projetId = toSignal(
     (this.route.parent ?? this.route).paramMap.pipe(map((p) => p.get('id') ?? '')),
@@ -177,15 +187,26 @@ export class ProjetTaches {
     }));
   });
 
+  /** F24-C3, C4 : droit de modifier les tâches de ce projet (sans authentification, rien n'est restreint). */
+  protected readonly peutModifier = computed(() => {
+    const droits = this.droits;
+    if (!droits) return true;
+    droits.role();
+    droits.moi();
+    return droits.modifierProjet(this.projets().find((p) => p.id === this.projetId()));
+  });
+
   protected readonly libellesStatut: Record<StatutTache, string> = LIBELLES_STATUT_TACHE;
   protected readonly formatFr = formatFr;
   protected readonly nombre = (n: number): string => format.format(n);
 
   protected ajouter(): void {
+    if (!this.peutModifier()) return;
     this.ouvrirFormulaire(null);
   }
 
   protected modifier(tache: Tache): void {
+    if (!this.peutModifier()) return;
     this.ouvrirFormulaire(tache);
   }
 
