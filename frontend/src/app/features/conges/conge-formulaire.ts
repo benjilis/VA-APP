@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -15,6 +15,7 @@ import { Conge, TypeConge } from '../../core/domain/planning.model';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { CongeService } from '../../core/services/conge.service';
 import { ParametresService } from '../../core/services/parametres.service';
+import { DroitsService } from '../../core/auth/droits.service';
 import { PersonneService } from '../../core/services/personne.service';
 import { versIso } from '../../core/utils/dates';
 import { chevaucheUnCongeExistant, contientUnJourOuvre } from './conges.regles';
@@ -123,6 +124,7 @@ export class CongeFormulaire {
   private readonly personneService = inject(PersonneService);
   private readonly notifications = inject(NotificationService);
   private readonly auth = inject(AuthService);
+  private readonly droits = inject(DroitsService);
 
   protected readonly types = (Object.keys(LIBELLES_TYPE_CONGE) as TypeConge[]).map((valeur) => ({
     valeur,
@@ -178,6 +180,21 @@ export class CongeFormulaire {
     this.form.controls.personneId.valueChanges.subscribe(() => this.form.controls.heuresParJour.updateValueAndValidity());
     this.form.controls.journeeEntiere.valueChanges.subscribe(() => this.form.controls.heuresParJour.updateValueAndValidity());
     this.form.valueChanges.subscribe(() => this.erreurGlobale.set(null));
+    this.verrouillerSurMoi();
+  }
+
+  /** F24-C6 : sans droit de saisir pour autrui, la personne est fixée sur soi-même (champ désactivé). */
+  private verrouillerSurMoi(): void {
+    effect(() => {
+      const moi = this.droits.moi();
+      const control = this.form.controls.personneId;
+      if (this.droits.peut('saisir_pour_autrui') || !moi) {
+        if (control.disabled) control.enable();
+        return;
+      }
+      if (control.value !== moi.id) control.setValue(moi.id);
+      if (control.enabled) control.disable();
+    });
   }
 
   /** Personne par défaut : celle dont l'e-mail est celui de l'utilisateur connecté, dès que la liste est connue. */

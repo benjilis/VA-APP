@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Observable, catchError, concat, of, switchMap, toArray } from 'rxjs';
+import { DroitsService } from '../../../core/auth/droits.service';
 import { Id } from '../../../core/domain/commun.model';
 import { LONGUEUR_NOM_MAX } from '../../../core/domain/constantes';
 import { Personne } from '../../../core/domain/personne.model';
@@ -37,11 +38,13 @@ const comparer = (a: { nom: string }, b: { nom: string }): number => a.nom.local
         <section class="zone" aria-label="Profils">
           <h2>Profils</h2>
           <p class="aide">Un profil regroupe les compétences types d'un métier. Chaque personne a un profil.</p>
-          <form class="ajout" (submit)="ajouter('profil', $event)">
-            <input class="champ" aria-label="Nom du nouveau profil" placeholder="Nom du nouveau profil" autocomplete="off"
-              [formControl]="nouveauProfil" (input)="erreurProfils.set('')" />
-            <button matButton="outlined" type="submit">Ajouter un profil</button>
-          </form>
+          @if (droits.gererReferentiels()) {
+            <form class="ajout" (submit)="ajouter('profil', $event)">
+              <input class="champ" aria-label="Nom du nouveau profil" placeholder="Nom du nouveau profil" autocomplete="off"
+                [formControl]="nouveauProfil" (input)="erreurProfils.set('')" />
+              <button matButton="outlined" type="submit">Ajouter un profil</button>
+            </form>
+          }
           @if (erreurProfils()) {
             <p class="erreur" role="alert">{{ erreurProfils() }}</p>
           }
@@ -58,27 +61,33 @@ const comparer = (a: { nom: string }, b: { nom: string }): number => a.nom.local
                   } @else {
                     <span class="effectif">{{ libelleEffectif(p.id) }}</span>
                     <span class="espace"></span>
-                    <button matButton type="button" (click)="commencerEdition('profil', p.id, p.nom)">Renommer</button>
-                    <button matButton type="button" (click)="supprimerProfil(p)">Supprimer</button>
+                    @if (droits.gererReferentiels()) {
+                      <button matButton type="button" (click)="commencerEdition('profil', p.id, p.nom)">Renommer</button>
+                      <button matButton type="button" (click)="supprimerProfil(p)">Supprimer</button>
+                    }
                   }
                 </div>
                 <div class="associees">
                   @for (c of competencesDuProfil(p); track c.id) {
                     <span class="competence-associee">
                       <span class="competence-associee-nom">{{ c.nom }}</span>
-                      <button type="button" class="retirer" [attr.aria-label]="'Retirer ' + c.nom + ' du profil ' + p.nom" (click)="retirerDuProfil(p, c.id)">
-                        <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
-                      </button>
+                      @if (droits.gererReferentiels()) {
+                        <button type="button" class="retirer" [attr.aria-label]="'Retirer ' + c.nom + ' du profil ' + p.nom" (click)="retirerDuProfil(p, c.id)">
+                          <mat-icon fontSet="material-symbols-outlined" aria-hidden="true">close</mat-icon>
+                        </button>
+                      }
                     </span>
                   } @empty {
                     <span class="aide">Aucune compétence associée.</span>
                   }
-                  <app-profil-competence-ajout
-                    [competences]="competencesTriees()"
-                    [associees]="p.competenceIds"
-                    (ajouter)="associer(p.id, $event)"
-                    (creer)="creerEtAssocier(p.id, $event)"
-                  />
+                  @if (droits.gererReferentiels()) {
+                    <app-profil-competence-ajout
+                      [competences]="competencesTriees()"
+                      [associees]="p.competenceIds"
+                      (ajouter)="associer(p.id, $event)"
+                      (creer)="creerEtAssocier(p.id, $event)"
+                    />
+                  }
                 </div>
               </li>
             }
@@ -88,11 +97,13 @@ const comparer = (a: { nom: string }, b: { nom: string }): number => a.nom.local
         <section class="zone" aria-label="Compétences">
           <h2>Compétences</h2>
           <p class="aide">Le catalogue commun à tous les profils et à toutes les personnes.</p>
-          <form class="ajout" (submit)="ajouter('competence', $event)">
-            <input class="champ" aria-label="Nom de la nouvelle compétence" placeholder="Nom de la nouvelle compétence" autocomplete="off"
-              [formControl]="nouvelleCompetence" (input)="erreurCompetences.set('')" />
-            <button matButton="outlined" type="submit">Ajouter une compétence</button>
-          </form>
+          @if (droits.gererReferentiels()) {
+            <form class="ajout" (submit)="ajouter('competence', $event)">
+              <input class="champ" aria-label="Nom de la nouvelle compétence" placeholder="Nom de la nouvelle compétence" autocomplete="off"
+                [formControl]="nouvelleCompetence" (input)="erreurCompetences.set('')" />
+              <button matButton="outlined" type="submit">Ajouter une compétence</button>
+            </form>
+          }
           @if (erreurCompetences()) {
             <p class="erreur" role="alert">{{ erreurCompetences() }}</p>
           }
@@ -108,8 +119,10 @@ const comparer = (a: { nom: string }, b: { nom: string }): number => a.nom.local
                 } @else {
                   <span class="effectif">{{ libelleUsage(c.id) }}</span>
                   <span class="espace"></span>
-                  <button matButton type="button" (click)="commencerEdition('competence', c.id, c.nom)">Renommer</button>
-                  <button matButton type="button" (click)="supprimerCompetence(c)">Supprimer</button>
+                  @if (droits.gererReferentiels()) {
+                    <button matButton type="button" (click)="commencerEdition('competence', c.id, c.nom)">Renommer</button>
+                    <button matButton type="button" (click)="supprimerCompetence(c)">Supprimer</button>
+                  }
                 }
               </li>
             }
@@ -150,6 +163,7 @@ const comparer = (a: { nom: string }, b: { nom: string }): number => a.nom.local
   `,
 })
 export class ParametresProfils {
+  protected readonly droits = inject(DroitsService);
   private readonly dialog = inject(MatDialog);
   private readonly notifications = inject(NotificationService);
   private readonly profilService = inject(ProfilService);

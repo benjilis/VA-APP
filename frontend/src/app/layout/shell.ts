@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { map } from 'rxjs';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { DroitsService } from '../core/auth/droits.service';
 import { CongeService } from '../core/services/conge.service';
 import { DonneesDemoService } from '../core/services/donnees-demo.service';
 
@@ -35,11 +36,11 @@ const MENU: EntreeMenu[] = [
       <aside class="rail">
         <a class="marque" routerLink="/planning" aria-label="Planif, accueil">P</a>
         <nav aria-label="Navigation principale">
-          @for (entree of menu; track entree.url) {
+          @for (entree of menuVisible(); track entree.url) {
             <a class="entree" [routerLink]="entree.url" routerLinkActive="active" ariaCurrentWhenActive="page">
               <mat-icon class="icone" fontSet="material-symbols-outlined" aria-hidden="true">{{ entree.icone }}</mat-icon>
               <span class="libelle">{{ entree.libelle }}</span>
-              @if (entree.url === '/conges' && congesEnAttente() > 0) {
+              @if (entree.url === '/conges' && droits.approuverConges() && congesEnAttente() > 0) {
                 <span class="badge" data-testid="badge-conges">{{ congesEnAttente() }}</span>
                 <span class="sr-seul">en attente</span>
               }
@@ -53,6 +54,7 @@ const MENU: EntreeMenu[] = [
           <span class="utilisateur">
             <span class="avatar" aria-hidden="true">{{ initiales() }}</span>
             <span class="nom">{{ auth.user()?.name }}</span>
+            <span class="role" data-testid="role-utilisateur">{{ droits.libelleRole() }}</span>
           </span>
           <button matButton type="button" (click)="deconnexion()">Déconnexion</button>
         </header>
@@ -97,12 +99,14 @@ const MENU: EntreeMenu[] = [
     .utilisateur { display: flex; align-items: center; gap: 8px; }
     .avatar { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pl-accent-clair); color: var(--pl-accent-fonce); font-size: 12px; font-weight: 600; }
     .nom { font-weight: 500; }
+    .role { padding: 1px 8px; border-radius: 10px; background: var(--pl-papier); border: 1px solid var(--pl-bordure); color: var(--pl-encre-2); font-size: 12px; }
     .bandeau { margin: 0; padding: 8px 20px; background: var(--pl-alerte-fond); color: var(--pl-alerte-texte); font-weight: 500; }
     .contenu { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px; }
   `,
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
+  protected readonly droits = inject(DroitsService);
   protected readonly donnees = inject(DonneesDemoService);
   private readonly router = inject(Router);
 
@@ -112,7 +116,10 @@ export class Shell {
     { initialValue: 0 },
   );
 
-  protected readonly menu = MENU;
+  /** « Paramètres » n'apparaît que pour qui y a accès (F24-C5). */
+  protected readonly menuVisible = computed(() =>
+    MENU.filter((e) => e.url !== '/parametres' || this.droits.accederParametres()),
+  );
   protected readonly aujourdhui = new Date();
 
   protected readonly initiales = computed(() =>

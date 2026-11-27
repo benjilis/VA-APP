@@ -3,6 +3,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { RECHERCHE_DEBOUNCE_MS, SEED_NB_PERSONNES } from '../../core/domain/constantes';
+import { AuthService, MockEntraIdAuthService } from '../../core/auth/auth.service';
+import { MOCK_USERS } from '../../core/auth/mock-users';
 import { MOCK_LATENCE_MS } from '../../core/mock/mock-tokens';
 import { provideMockServices } from '../../core/mock/provide-mock-services';
 import { AffectationService } from '../../core/services/affectation.service';
@@ -36,8 +38,12 @@ const champRecherche = (): HTMLInputElement => document.querySelector('input[ari
 async function creer(): Promise<ComponentFixture<PersonnesPage>> {
   TestBed.configureTestingModule({
     imports: [PersonnesPage],
-    providers: [provideRouter([]), provideMockServices(), { provide: MOCK_LATENCE_MS, useValue: 0 }],
+    providers: [
+          provideRouter([]), provideMockServices(), { provide: MOCK_LATENCE_MS, useValue: 0 },
+          { provide: AuthService, useClass: MockEntraIdAuthService },
+        ],
   });
+  TestBed.inject(AuthService).login(MOCK_USERS[0].objectId);
   const fixture = TestBed.createComponent(PersonnesPage);
   document.body.appendChild(fixture.nativeElement);
   await fixture.whenStable();
@@ -106,8 +112,12 @@ describe('PersonnesPage (F04, F23-C8, F23-C9)', () => {
     it('F04-C1 une personne archivée n\'est pas listée par défaut', async () => {
       TestBed.configureTestingModule({
         imports: [PersonnesPage],
-        providers: [provideRouter([]), provideMockServices(), { provide: MOCK_LATENCE_MS, useValue: 0 }],
+        providers: [
+          provideRouter([]), provideMockServices(), { provide: MOCK_LATENCE_MS, useValue: 0 },
+          { provide: AuthService, useClass: MockEntraIdAuthService },
+        ],
       });
+      TestBed.inject(AuthService).login(MOCK_USERS[0].objectId);
       const personnes = await firstValueFrom(TestBed.inject(PersonneService).list());
       await firstValueFrom(TestBed.inject(PersonneService).update({ ...personnes[0], archive: true }));
       const fixture = TestBed.createComponent(PersonnesPage);

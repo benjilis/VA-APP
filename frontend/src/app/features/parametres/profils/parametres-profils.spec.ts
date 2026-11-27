@@ -3,6 +3,8 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LONGUEUR_NOM_MAX } from '../../../core/domain/constantes';
+import { AuthService, MockEntraIdAuthService } from '../../../core/auth/auth.service';
+import { MOCK_USERS } from '../../../core/auth/mock-users';
 import { MOCK_LATENCE_MS } from '../../../core/mock/mock-tokens';
 import { provideMockServices } from '../../../core/mock/provide-mock-services';
 import { NotificationService } from '../../../core/notifications/notification.service';
@@ -48,8 +50,12 @@ function saisir(el: Element, valeur: string): void {
 async function creer(): Promise<ComponentFixture<ParametresProfils>> {
   TestBed.configureTestingModule({
     imports: [ParametresProfils],
-    providers: [provideRouter([]), provideMockServices(), { provide: MOCK_LATENCE_MS, useValue: 0 }],
+    providers: [
+          provideRouter([]), provideMockServices(), { provide: MOCK_LATENCE_MS, useValue: 0 },
+          { provide: AuthService, useClass: MockEntraIdAuthService },
+        ],
   });
+  TestBed.inject(AuthService).login(MOCK_USERS[0].objectId);
   const fixture = TestBed.createComponent(ParametresProfils);
   document.body.appendChild(fixture.nativeElement);
   await fixture.whenStable();

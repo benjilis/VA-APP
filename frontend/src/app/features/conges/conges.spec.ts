@@ -127,7 +127,7 @@ describe('CongesPage (F17-C1, F17-C3, F18-C1..C4)', () => {
         { provide: AuthService, useClass: MockEntraIdAuthService },
       ],
     });
-    TestBed.inject(AuthService).login(MOCK_USERS[1].objectId);
+    TestBed.inject(AuthService).login(MOCK_USERS[0].objectId);
   });
   afterEach(() => {
     TestBed.inject(MatDialog).closeAll();
@@ -196,6 +196,7 @@ describe('CongesPage (F17-C1, F17-C3, F18-C1..C4)', () => {
 
   describe('création depuis la page (F17-C3)', () => {
     it('F17-C3 un congé créé via le formulaire apparaît dans la liste avec le statut « En attente »', async () => {
+      TestBed.inject(AuthService).login(MOCK_USERS[1].objectId);
       await ouvrirPage();
       const avant = lignes('liste-tous').length;
       boutonTexte(racine(), 'Nouveau congé')!.click();

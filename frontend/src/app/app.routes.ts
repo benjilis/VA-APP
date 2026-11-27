@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { parametresGuard } from './core/auth/droits.guard';
 
 /** Chaque page et chaque onglet est chargé à la demande depuis son propre fichier. */
 export const routes: Routes = [
@@ -38,6 +39,7 @@ export const routes: Routes = [
       { path: 'modeles', loadComponent: () => import('./features/modeles/modeles').then((m) => m.ModelesPage) },
       {
         path: 'parametres',
+        canActivate: [parametresGuard],
         loadComponent: () => import('./features/parametres/parametres').then((m) => m.ParametresPage),
         children: [
           // Onglet par défaut : « Général », affiché sans changer l'URL.
