@@ -1,4 +1,4 @@
-import { estChefDe, ficheDe, peut, peutSaisirPour, rolePrincipal } from './droits';
+import { devientChefALaCreation, estChefDe, ficheDe, peut, peutSaisirPour, rolePrincipal } from './droits';
 import { Personne } from '../domain/personne.model';
 
 const admin = { roles: ['Admin', 'ProjectManager'] };
@@ -46,6 +46,20 @@ describe('F24 matrice des droits', () => {
     expect(peutSaisirPour(membre, moi, 'p-camille')).toBe(true);
     expect(peutSaisirPour(membre, moi, 'p-autre')).toBe(false);
     expect(peutSaisirPour(admin, null, 'p-autre')).toBe(true);
+  });
+
+  it('F24-C1 créer une affectation et voir les données de l équipe : Admin et chef de projet, pas le membre', () => {
+    for (const a of ['creer_affectation', 'voir_donnees_equipe'] as const) {
+      expect(peut(admin, a)).toBe(true);
+      expect(peut(chef, a)).toBe(true);
+      expect(peut(membre, a)).toBe(false);
+    }
+  });
+
+  it('F24-C3 seul un chef de projet non administrateur devient chef par défaut à la création', () => {
+    expect(devientChefALaCreation(chef)).toBe(true);
+    expect(devientChefALaCreation(admin)).toBe(false);
+    expect(devientChefALaCreation(membre)).toBe(false);
   });
 
   it('F24-C3 fiche de l utilisateur rapprochée par e-mail sans tenir compte de la casse', () => {

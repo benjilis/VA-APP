@@ -24,3 +24,19 @@ Pour repartir de données propres : Paramètres → Données → « Réinitialis
 - Planning : clic sur une cellule vide → « Nouvelle affectation » ; clic sur un bloc → modification ; Ctrl+clic sur deux blocs → « Décaler la sélection… ».
 - Planning : filtres (profil, compétence, charge, « Mon planning ») et URL qui les mémorise.
 - Clic droit sur une cellule → « Ajouter un congé » ; le badge rouge de « Congés » compte les congés en attente.
+
+## Lot 2 (v0.2) — 4 points visuels de plus
+
+Se connecter successivement avec Alice (Administrateur), Camille (Chef de projet) et Bob (Membre) : l'écran de connexion propose les 3 comptes.
+
+| # | Critère | Où | Quoi faire | Ce qu'il faut observer |
+|---|---|---|---|---|
+| 13 | F24-C9 | En-tête | Se connecter avec chacun des 3 comptes | Petite étiquette « Administrateur », « Chef de projet » ou « Membre » à côté du nom |
+| 14 | F25-C8 | Projet de Camille → onglet Gantt (connecté avec Camille) | Glisser une barre de tâche d'une semaine vers la droite, puis tirer son bord droit | La barre suit la souris ; si une tâche dépendante entre en conflit : « Décaler N tâche(s) dépendante(s)… ? », puis « N tâche(s) décalée(s). » avec « Annuler » |
+| 15 | F25-C9 | Onglet Gantt | Zoom Jour / Semaine / Mois, interrupteur « Chemin critique » | Frise lisible, en-tête collant, flèches coudées, jalons en losange, tâches critiques en évidence et les autres atténuées |
+| 16 | F28-C7 | Rapports → onglet « Planifié vs réalisé » | Choisir « Ce mois » | Barres groupées par semaine planifié / réalisé, part facturable visible, légende lisible |
+
+### À essayer aussi pour les droits (couverts par des tests)
+- Bob (Membre) : pas de « Paramètres », pas de boutons d'édition sur les projets, aucun montant en €, planning en lecture seule, Congés limités aux siens.
+- Camille (Chef de projet) : modifie ses projets (Application mobile, Migration du SI RH, API de paiement), lecture seule sur les autres.
+- Projets → « Modèles de projet » ; « Nouveau projet » → « Partir d'un modèle ».

@@ -11,9 +11,9 @@ Chaque lot est livrable et vérifiable seul, dans l'ordre des dépendances. Les 
 | 4 | Projets détaillés | F13, F14, F15, F16 | Livré |
 | 5 | Congés et temps | F17, F18, F19 | Livré |
 | 6 | Rapports | F20, F21, F22 | Livré |
-| 7 | Rôles et droits (lot 2 de la maquette) | F24 | Proposé |
-| 8 | Ordonnancement : Gantt, chemin critique, cascade | F25, F26, F27 | Proposé |
-| 9 | Pilotage et modèles | F28, F29 | Proposé |
+| 7 | Rôles et droits (lot 2 de la maquette) | F24 | Livré |
+| 8 | Ordonnancement : Gantt, chemin critique, cascade | F25, F26, F27 | Livré |
+| 9 | Pilotage et modèles | F28, F29 | Livré |
 
 ---
 
@@ -92,7 +92,7 @@ Pic : 4 duos (vague 3). Total : 14 passages de duo.
 
 ---
 
-## Lot 2 de la maquette (CDC v0.2) — proposé, à valider
+## Lot 2 de la maquette (CDC v0.2) — livré le 2026-11-27
 
 ### Lot 7 — Rôles et droits
 **Features :** F24.

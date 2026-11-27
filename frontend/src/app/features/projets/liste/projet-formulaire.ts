@@ -242,7 +242,7 @@ export class ProjetFormulaire {
         facturable: p.facturable, description: p.description,
       });
     }
-    else if (this.droits?.role() === 'ProjectManager') {
+    else if (this.droits?.devientChefALaCreation()) {
       // F24-C3 : un chef de projet crée un projet dont il est le chef.
       const droits = this.droits;
       toObservable(droits.moi)

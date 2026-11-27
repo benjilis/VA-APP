@@ -257,7 +257,7 @@ export class RapportRealise {
   protected readonly donnees = computed<DonneesRealise | null>(() => {
     const b = this.brutes();
     if (b === null) return null;
-    const membre = this.droits !== null && this.droits.role() === 'Member';
+    const membre = this.droits !== null && !this.droits.voirDonneesEquipe();
     const moi = this.droits?.moi() ?? null;
     const personnes = membre ? b.personnes.filter((p) => p.id === moi?.id) : b.personnes;
     const ids = new Set(personnes.map((p) => p.id));

@@ -128,7 +128,7 @@ export class PlanningPage {
   private readonly route = inject(ActivatedRoute);
   protected readonly selection = inject(SelectionPlanning);
   protected readonly droits = injecterDroits();
-  protected readonly estMembre = computed(() => this.droits?.role() === 'Member');
+  protected readonly estMembre = computed(() => this.droits !== null && !this.droits.creerAffectation());
 
   protected readonly vue = signal<VuePlanning>('semaine');
   private readonly reference = signal<IsoDate>(versIso(new Date()));

@@ -95,3 +95,22 @@ Aucune depuis le plan validé.
 |---|---|---|---|---|---|---|---|
 | — | Collecte Resource planning + tracking | Haiku | 164 628 | 17 | 4 min 25 | terminé | 0 |
 | — | Collecte Project scheduling | Haiku | 116 380 | 9 | 3 min | terminé | 0 |
+
+## Bilan lot 2 (2026-11-27)
+- F24 à F29 fusionnés dans main : 1511 tests front verts, back 3/3, lint propre, build sans avertissement.
+- TRACE : 147 critères auto vérifiés, 16 critères manuels « à valider par l'utilisateur » (docs/CHECKLIST-MANUELLE.md, points 1 à 16).
+- Contrôle Haiku final : 3 règles d'accès codées en dur relevées (planning, formulaire projet, rapport réalisé) → ramenées dans `core/auth/droits.ts` (actions `creer_affectation`, `voir_donnees_equipe`, fonction `devientChefALaCreation`) par l'orchestrateur, tests ajoutés.
+- Branchement F27 sur le Gantt (`appliquerModificationTache` → `CascadeService`) fait par l'orchestrateur.
+- Conflits de fusion résolus : `constantes.ts` (MODELE_NOM_MAX + ECART_REALISE_ALERTE_PCT).
+- Décisions : F28-C6 membre = ses seules données ; « Enregistrer comme modèle » = droit global gerer_modeles ; phases du Gantt triées par date ; specs existants basculés de Bob vers Alice uniquement là où l'action est désormais réservée (liste dans les commits v5).
+
+| Vague | Tâche | Modèle | Tokens | Résultat | Allers-retours |
+|---|---|---|---|---|---|
+| 5 | Testeurs droits planning / projets / transverses | Sonnet ×3 | 133 878 / 185 360 / 141 222 | terminé (rouge) | 0 |
+| 5 | Développeurs droits planning / projets / transverses | Sonnet ×3 | 121 725 / 141 471 / 147 136 | terminé | 0 |
+| 6 | Testeur + dev chemin critique (logique) | Sonnet ×2 | 110 945 / 91 366 | terminé | 0 |
+| 6 | Testeur + dev Gantt | Sonnet ×2 | 147 495 / 186 518 | terminé | 0 |
+| 6 | Testeur + dev planifié vs réalisé | Sonnet ×2 | 135 344 / 153 950 | terminé | 0 |
+| 6 | Testeur + dev modèles | Sonnet ×2 | 147 007 / 164 900 | terminé | 0 |
+| 6b | Testeur + dev cascade | Sonnet ×2 | 112 642 / 90 223 | terminé | 0 |
+| final | Contrôle mécanique | Haiku | 71 027 | terminé (3 écarts corrigés) | 0 |

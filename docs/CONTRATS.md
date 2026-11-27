@@ -250,7 +250,7 @@ Fonctions pures du duo Déplacement/Filtres (vague 2, 3ᵉ duo) : `features/plan
 
 ### Droits (F24) — `core/auth/droits.ts` et `core/auth/droits.service.ts`
 - Fonctions pures : `rolePrincipal(user)`, `peut(user, action, { projet?, moi? })`, `estChefDe(projet, moi)`, `ficheDe(user, personnes)`, `peutSaisirPour(user, moi, personneId)`, `LIBELLE_ROLE`.
-- Actions : `voir_montants`, `modifier_projet`, `creer_projet`, `saisir_pour_autrui`, `approuver_conges`, `gerer_referentiels`, `acceder_parametres`, `gerer_modeles` (matrice H8 du CDC).
+- Actions : `voir_montants`, `modifier_projet`, `creer_projet`, `saisir_pour_autrui`, `approuver_conges`, `gerer_referentiels`, `acceder_parametres`, `gerer_modeles`, `creer_affectation`, `voir_donnees_equipe` (matrice H8 du CDC) ; `devientChefALaCreation(user)`. Aucun littéral de rôle hors de `core/auth/`.
 - `DroitsService` (providedIn root) : signals `role`, `libelleRole`, `moi`, `voirMontants`, `creerProjet`, `approuverConges`, `gererReferentiels`, `accederParametres`, `gererModeles` ; méthodes `peut(action, projet?)`, `modifierProjet(projet)`, `saisirPour(personneId)`. **Les composants n'écrivent aucune règle d'accès eux-mêmes : ils passent par DroitsService.**
 - Comptes simulés (`core/auth/mock-users.ts`, ordre stable) : [0] Alice Admin (Admin, ProjectManager), [1] Bob Membre (Member), [2] Camille Lefèvre (ProjectManager, cheffe des projets p2, p3 et p5 du jeu de démo). En test : `TestBed.inject(AuthService).login(MOCK_USERS[i].objectId)` avec `MockEntraIdAuthService` fourni pour `AuthService`.
 
