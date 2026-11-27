@@ -33,6 +33,7 @@ import { CriteresPlanning, ReferentielsFiltres, criteresVides } from './filtres/
 import { PlanningFiltres } from './filtres/planning-filtres';
 import { decalerReference, joursDeLaPeriode, libellePeriode } from './grille/grille.logique';
 import { PlanningGrille } from './grille/planning-grille';
+import { injecterDroits } from './injecter-droits';
 import { CelluleCible, DonneesPlanning, VuePlanning } from './planning.model';
 
 /** Paramètres de requête sous forme d'objet : valeur simple si le paramètre n'est pas répété. */
@@ -62,7 +63,7 @@ function versObjet(p: ParamMap): Record<string, string | string[]> {
       <mat-slide-toggle data-testid="toggle-provisoires" [checked]="afficherProvisoires()" (change)="afficherProvisoires.set($event.checked)">
         Afficher les provisoires
       </mat-slide-toggle>
-      @if (selection.ids().length > 0) {
+      @if (selection.ids().length > 0 && !estMembre()) {
         <button matButton="tonal" type="button" data-testid="btn-decaler-selection" (click)="decalerLaSelection()">Décaler la sélection…</button>
       }
     </header>
@@ -82,6 +83,8 @@ function versObjet(p: ParamMap): Record<string, string | string[]> {
             [jours]="jours()"
             [afficherProvisoires]="afficherProvisoires()"
             [selection]="selection.ids()"
+            [estModifiable]="estModifiable()"
+            [peutSaisirPour]="peutSaisirPour()"
             (celluleClic)="ouvrirAffectation(null, $event)"
             (affectationClic)="cliquerAffectation($event)"
             (confirmerProvisoire)="confirmer($event)"
@@ -124,6 +127,8 @@ export class PlanningPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly selection = inject(SelectionPlanning);
+  protected readonly droits = injecterDroits();
+  protected readonly estMembre = computed(() => this.droits?.role() === 'Member');
 
   protected readonly vue = signal<VuePlanning>('semaine');
   private readonly reference = signal<IsoDate>(versIso(new Date()));
@@ -154,6 +159,24 @@ export class PlanningPage {
 
   protected readonly criteres = signal<CriteresPlanning>(paramsVersCriteres(this.route.snapshot.queryParams));
   protected readonly vides = criteresVides;
+
+  /** F24 : prédicat « cette affectation est modifiable » ; recalculé quand les projets ou l'utilisateur changent. */
+  protected readonly estModifiable = computed<(a: Affectation) => boolean>(() => {
+    const projets = new Map((this.donnees()?.projets ?? []).map((p) => [p.id, p]));
+    const droits = this.droits;
+    if (!droits) return () => true;
+    droits.role();
+    droits.moi();
+    return (a) => droits.modifierProjet(projets.get(a.projetId));
+  });
+
+  protected readonly peutSaisirPour = computed<(personneId: Id) => boolean>(() => {
+    const droits = this.droits;
+    if (!droits) return () => true;
+    droits.role();
+    droits.moi();
+    return (personneId) => droits.saisirPour(personneId);
+  });
 
   private readonly equipes = toSignal(inject(EquipeService).watchAll(), { initialValue: [] });
   private readonly lieux = toSignal(inject(LieuService).watchAll(), { initialValue: [] });
@@ -213,6 +236,7 @@ export class PlanningPage {
   }
 
   protected confirmer(affectation: Affectation): void {
+    if (!this.estModifiable()(affectation)) return;
     this.affectationService.update({ ...affectation, statut: 'confirmee' }).subscribe({
       next: () => this.notifications.succes('Affectation confirmée.'),
       error: () => this.notifications.erreur(),
@@ -220,6 +244,7 @@ export class PlanningPage {
   }
 
   protected cliquerAffectation(e: { affectation: Affectation; ctrl: boolean }): void {
+    if (!this.estModifiable()(e.affectation)) return;
     if (e.ctrl) {
       this.selection.basculer(e.affectation.id, true);
       return;
@@ -229,6 +254,7 @@ export class PlanningPage {
   }
 
   protected ouvrirAffectation(affectation: Affectation | null, cellule?: CelluleCible): void {
+    if (affectation ? !this.estModifiable()(affectation) : this.estMembre()) return;
     this.dialog.open(AffectationFormulaire, {
       data: affectation ? { affectation } : { affectation: null, personneId: cellule?.personneId, date: cellule?.date },
       width: '640px',
@@ -237,6 +263,7 @@ export class PlanningPage {
   }
 
   protected ajouterConge(cellule: CelluleCible): void {
+    if (!this.peutSaisirPour()(cellule.personneId)) return;
     this.dialog.open(CongeFormulaire, {
       data: { conge: null, personneId: cellule.personneId, date: cellule.date },
       maxWidth: '95vw',
@@ -249,8 +276,9 @@ export class PlanningPage {
       .afterClosed()
       .subscribe((jours) => {
         if (jours === undefined || jours === null) return;
-        const ids = this.selection.ids();
         const toutes = this.charge()?.affectations ?? [];
+        const modifiable = this.estModifiable();
+        const ids = this.selection.ids().filter((id) => { const a = toutes.find((x) => x.id === id); return !!a && modifiable(a); });
         const avant = toutes.filter((a) => ids.includes(a.id));
         this.appliquer(avant, decalerSelection(toutes, ids, jours));
         this.selection.vider();
@@ -258,6 +286,7 @@ export class PlanningPage {
   }
 
   protected deplacer(e: { affectation: Affectation; jours: number; personneId: Id | null }): void {
+    if (!this.estModifiable()(e.affectation)) return;
     if (e.personneId !== null) {
       const cible = this.charge()?.personnes.find((p) => p.id === e.personneId);
       if (!deplacementAutorise(cible)) {
@@ -269,6 +298,7 @@ export class PlanningPage {
   }
 
   protected redimensionnerFin(e: { affectation: Affectation; nouvelleFin: IsoDate }): void {
+    if (!this.estModifiable()(e.affectation)) return;
     const apres = redimensionner(e.affectation, e.nouvelleFin);
     if (apres) this.appliquer([e.affectation], [apres]);
   }

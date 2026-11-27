@@ -19,6 +19,8 @@ import { Bloc } from './grille.types';
       [attr.data-debut-index]="b.debutIndex"
       [attr.data-fin-index]="b.finIndex"
       [attr.title]="b.titre"
+      [attr.data-modifiable]="modifiable() ? 'true' : 'false'"
+      [class.lecture-seule]="!modifiable()"
       [class.provisoire]="b.provisoire"
       [class.selectionne]="selectionne()"
       [class.glisse]="decalage() !== null"
@@ -31,7 +33,7 @@ import { Bloc } from './grille.types';
       [style.--texte]="b.texte"
       [style.grid-column]="b.debutIndex + 1 + ' / ' + (b.finIndex + 2)"
       [style.grid-row]="b.piste + 2"
-      (pointerdown)="demarrer.emit({ evenement: $event, affectation: b.affectation, mode: 'deplacer' })"
+      (pointerdown)="modifiable() && demarrer.emit({ evenement: $event, affectation: b.affectation, mode: 'deplacer' })"
       (click)="activer.emit({ affectation: b.affectation, ctrl: $event.ctrlKey || $event.metaKey })"
       (contextmenu)="menu.emit({ evenement: $event, affectation: b.affectation })"
     >
@@ -45,7 +47,7 @@ import { Bloc } from './grille.types';
       <span class="heures" data-testid="bloc-heures">{{ b.heures }}</span>
       @if (b.tronqueApres) {
         <span class="continuite" data-testid="continuite-apres" aria-hidden="true">›</span>
-      } @else {
+      } @else if (modifiable()) {
         <span
           class="poignee"
           data-testid="poignee-redimensionnement"
@@ -65,6 +67,8 @@ import { Bloc } from './grille.types';
     }
     .bloc { position: relative; touch-action: none; user-select: none; }
     .bloc:hover { filter: brightness(0.94); }
+    .bloc.lecture-seule { cursor: default; }
+    .bloc.lecture-seule:hover { filter: none; }
     .bloc.selectionne { outline: 2px solid var(--pl-accent); outline-offset: 1px; box-shadow: 0 0 0 4px var(--pl-accent-clair); }
     .bloc.glisse { z-index: 6; opacity: 0.75; cursor: grabbing; pointer-events: none; box-shadow: 0 6px 16px rgb(20 35 42 / 0.3); filter: none; }
     .poignee {
@@ -93,6 +97,8 @@ export class GrilleBloc {
   /** Vue Mois : colonnes étroites, seuls le nom du projet et la couleur restent lisibles (le détail est en infobulle). */
   readonly compact = input(false);
   readonly selectionne = input(false);
+  /** F24 : faux = lecture seule (ni déplacement, ni redimensionnement, ni modification). */
+  readonly modifiable = input(true);
   /** Décalage en pixels pendant un glisser-déposer ; `null` hors glisser. */
   readonly decalage = input<{ x: number; y: number } | null>(null);
   readonly demarrer = output<{ evenement: PointerEvent; affectation: Affectation; mode: 'deplacer' | 'redimensionner' }>();

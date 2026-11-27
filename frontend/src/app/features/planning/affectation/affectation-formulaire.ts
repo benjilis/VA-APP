@@ -32,6 +32,7 @@ import { PhaseService } from '../../../core/services/phase.service';
 import { ProjetService } from '../../../core/services/projet.service';
 import { TacheService } from '../../../core/services/tache.service';
 import { formatFr } from '../../../core/utils/dates';
+import { injecterDroits } from '../injecter-droits';
 import { confirmer } from '../../../shared/ui/confirmation-dialog';
 import {
   BrouillonAffectation,
@@ -96,7 +97,7 @@ const MSG_DATES = 'La date de fin doit être postérieure ou égale à la date d
               <mat-label>Projet</mat-label>
               <select matNativeControl formControlName="projetId" [errorStateMatcher]="matcher.projet">
                 <option value=""></option>
-                @for (p of r.projets; track p.id) {
+                @for (p of projetsProposes(); track p.id) {
                   <option [value]="p.id">{{ p.nom }}</option>
                 }
               </select>
@@ -239,6 +240,11 @@ export class AffectationFormulaire {
     const courante = this.existante?.personneId;
     return (this.ref()?.personnes ?? []).filter((p) => !p.archive || p.id === courante);
   });
+  private readonly droits = injecterDroits();
+  /** F24 : seuls les projets non archivés que l'utilisateur peut modifier (le projet d'une affectation existante reste visible). */
+  protected readonly projetsProposes = computed(() =>
+    (this.ref()?.projets ?? []).filter((p) => !this.droits || p.id === this.existante?.projetId || this.droits.modifierProjet(p)),
+  );
   private readonly projet = computed(() => this.ref()?.projets.find((p) => p.id === this.valeurs().projetId));
   protected readonly phasesDuProjet = computed(() => {
     const id = this.valeurs().projetId;
