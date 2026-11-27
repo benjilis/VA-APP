@@ -19,6 +19,9 @@ export const LARGEUR_MIN_PX = 1280;
 export const PERF_NB_PERSONNES = 50;
 export const PERF_NB_JOURS = 31;
 export const PERF_RENDU_MAX_MS = 1000;
+/** Échelles de la vue Gantt (F25) et largeur d'un jour en px, alignées par index. */
+export const GANTT_ZOOMS = ['Jour', 'Semaine', 'Mois'] as const;
+export const GANTT_LARGEUR_JOUR_PX = [32, 12, 4] as const;
 
 /**
  * Palette des projets (docs/DESIGN.md). Teintes réparties sur le cercle chromatique ;
