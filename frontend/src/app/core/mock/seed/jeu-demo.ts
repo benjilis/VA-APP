@@ -363,7 +363,7 @@ export function creerJeuDemo(aujourdhui: Date): EtatDb {
 
   return {
     competences, profils, equipes, lieux, joursFeries, personnes, projets, phases, jalons, taches, baselines,
-    rapportsHebdo, affectations, conges, saisiesTemps,
+    rapportsHebdo, affectations, conges, saisiesTemps, modeles: [],
     parametres: { joursOuvres: [...JOURS_OUVRES], heuresParJourDefaut: HEURES_JOUR_DEFAUT, tauxUtilisationCible: TAUX_UTILISATION_CIBLE },
   };
 }

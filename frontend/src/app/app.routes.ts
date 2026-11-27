@@ -23,6 +23,7 @@ export const routes: Routes = [
               { path: '', pathMatch: 'full', loadComponent: () => import('./features/projets/fiche/onglets/plan/projet-plan').then((m) => m.ProjetPlan) },
               { path: 'plan', loadComponent: () => import('./features/projets/fiche/onglets/plan/projet-plan').then((m) => m.ProjetPlan) },
               { path: 'taches', loadComponent: () => import('./features/projets/fiche/onglets/taches/projet-taches').then((m) => m.ProjetTaches) },
+              { path: 'gantt', loadComponent: () => import('./features/projets/fiche/onglets/gantt/projet-gantt').then((m) => m.ProjetGantt) },
               { path: 'budget', loadComponent: () => import('./features/projets/fiche/onglets/budget/projet-budget').then((m) => m.ProjetBudget) },
               { path: 'baseline', loadComponent: () => import('./features/projets/fiche/onglets/baseline/projet-baseline').then((m) => m.ProjetBaseline) },
               { path: 'rapport', loadComponent: () => import('./features/projets/fiche/onglets/rapport/projet-rapport').then((m) => m.ProjetRapport) },
@@ -34,6 +35,7 @@ export const routes: Routes = [
       { path: 'conges', loadComponent: () => import('./features/conges/conges').then((m) => m.CongesPage) },
       { path: 'temps', loadComponent: () => import('./features/temps/temps').then((m) => m.TempsPage) },
       { path: 'rapports', loadComponent: () => import('./features/rapports/rapports').then((m) => m.RapportsPage) },
+      { path: 'modeles', loadComponent: () => import('./features/modeles/modeles').then((m) => m.ModelesPage) },
       {
         path: 'parametres',
         loadComponent: () => import('./features/parametres/parametres').then((m) => m.ParametresPage),

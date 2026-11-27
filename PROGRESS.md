@@ -73,3 +73,25 @@ Aucune depuis le plan validé.
 | 4 | Développeur rapports budget/hebdo | Sonnet | 172 505 | 27 | 7 min | terminé | 0 |
 | 1 | Contrôle mécanique vague 1 | Haiku | 68 208 | 9 | 1 min 50 | terminé | 0 |
 | final | Contrôle mécanique final | Haiku | 72 262 | 13 | 2 min | terminé | 0 |
+
+---
+
+# Lot 2 de la maquette (CDC v0.2, F24 à F29) — démarré le 2026-11-27
+
+## État courant
+- Socle posé par l'orchestrateur : DroitsService et matrice H8, 3e compte simulé (Camille, cheffe de projet), modèle et service ModeleProjet (mock + migration localStorage), routes /projets/:id/gantt et /modeles, onglet Gantt. 1156 tests verts.
+- Vague 5 (lot 7, F24) : 3 duos (v5-d1-planning, v5-d2-projets, v5-d3-transverse).
+
+## Décisions lot 2
+| Date | Décision | Raison |
+|---|---|---|
+| 2026-11-27 | Q12, Q13, Q14 : réponses par défaut appliquées (cascade sans les affectations ; matrice H8 ; seuil 10 %) | L'utilisateur a demandé de lancer avec les réponses par défaut |
+| 2026-11-27 | Q15 : Resource management et Capacity planning ch. 1-5 non collectés | Décision utilisateur |
+| 2026-11-27 | Socle des droits écrit par l'orchestrateur avant la vague 5 | 3 duos parallèles doivent partager la même API de droits |
+| 2026-11-27 | Collection « modeles » : migration douce (état enregistré sans « modeles » → []) au lieu d'une réinitialisation | Ne pas effacer les données de démo des visiteurs du site déployé |
+
+## Sous-agents lot 2
+| Vague | Tâche | Modèle | Tokens | Actions | Durée | Résultat | Allers-retours |
+|---|---|---|---|---|---|---|---|
+| — | Collecte Resource planning + tracking | Haiku | 164 628 | 17 | 4 min 25 | terminé | 0 |
+| — | Collecte Project scheduling | Haiku | 116 380 | 9 | 3 min | terminé | 0 |

@@ -16,12 +16,13 @@ import { ProjetService } from '../services/projet.service';
 import { RapportHebdoService } from '../services/rapport-hebdo.service';
 import { SaisieTempsService } from '../services/saisie-temps.service';
 import { TacheService } from '../services/tache.service';
+import { ModeleService } from '../services/modele.service';
 import { DonneesDemoMockService } from './donnees-demo.mock-service';
 import { MockDb } from './mock-db';
 import {
   AffectationMockService, BaselineMockService, CompetenceMockService, CongeMockService, EquipeMockService,
   JalonMockService, JourFerieMockService, LieuMockService, PersonneMockService, PhaseMockService,
-  ProfilMockService, ProjetMockService, RapportHebdoMockService, SaisieTempsMockService, TacheMockService,
+  ProfilMockService, ProjetMockService, RapportHebdoMockService, SaisieTempsMockService, TacheMockService, ModeleMockService,
 } from './mock-services';
 import { ParametresMockService } from './parametres.mock-service';
 
@@ -44,6 +45,7 @@ export function provideMockServices(): Provider[] {
     { provide: AffectationService, useClass: AffectationMockService },
     { provide: CongeService, useClass: CongeMockService },
     { provide: SaisieTempsService, useClass: SaisieTempsMockService },
+    { provide: ModeleService, useClass: ModeleMockService },
     { provide: ParametresService, useClass: ParametresMockService },
     { provide: DonneesDemoService, useClass: DonneesDemoMockService },
   ];

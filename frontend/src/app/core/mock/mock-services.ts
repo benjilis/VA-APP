@@ -20,6 +20,8 @@ import { RapportHebdoService } from '../services/rapport-hebdo.service';
 import { AffectationService } from '../services/affectation.service';
 import { CongeService } from '../services/conge.service';
 import { SaisieTempsService } from '../services/saisie-temps.service';
+import { ModeleService } from '../services/modele.service';
+import { ModeleProjet } from '../domain/modele.model';
 import { MockCrud } from './mock-crud';
 import { MockDb } from './mock-db';
 
@@ -450,6 +452,35 @@ export class SaisieTempsMockService extends SaisieTempsService {
   }
 
   update(entity: SaisieTemps): Observable<SaisieTemps> {
+    return this.crud.update(entity);
+  }
+
+  delete(id: Id): Observable<void> {
+    return this.crud.delete(id);
+  }
+}
+
+@Injectable()
+export class ModeleMockService extends ModeleService {
+  private readonly crud = new MockCrud<ModeleProjet>(inject(MockDb), 'modeles');
+
+  list(): Observable<ModeleProjet[]> {
+    return this.crud.list();
+  }
+
+  get(id: Id): Observable<ModeleProjet | undefined> {
+    return this.crud.get(id);
+  }
+
+  watchAll(): Observable<ModeleProjet[]> {
+    return this.crud.watchAll();
+  }
+
+  create(data: Omit<ModeleProjet, 'id'>): Observable<ModeleProjet> {
+    return this.crud.create(data);
+  }
+
+  update(entity: ModeleProjet): Observable<ModeleProjet> {
     return this.crud.update(entity);
   }
 

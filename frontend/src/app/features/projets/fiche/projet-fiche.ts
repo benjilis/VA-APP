@@ -15,6 +15,7 @@ import { LIBELLES_STATUT } from '../projet.format';
 const ONGLETS: Onglet[] = [
   { libelle: 'Plan', chemin: 'plan' },
   { libelle: 'Tâches', chemin: 'taches' },
+  { libelle: 'Gantt', chemin: 'gantt' },
   { libelle: 'Budget', chemin: 'budget' },
   { libelle: 'Baseline', chemin: 'baseline' },
   { libelle: 'Rapport', chemin: 'rapport' },

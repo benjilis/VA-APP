@@ -6,6 +6,7 @@ import { Personne } from '../domain/personne.model';
 import { Affectation, Conge, SaisieTemps } from '../domain/planning.model';
 import { Baseline, Jalon, Phase, Projet, RapportHebdo, Tache } from '../domain/projet.model';
 import { Competence, Equipe, JourFerie, Lieu, Profil } from '../domain/referentiel.model';
+import { ModeleProjet } from '../domain/modele.model';
 import { MOCK_ERREUR, MOCK_LATENCE_MS } from './mock-tokens';
 import { creerJeuDemo } from './seed/jeu-demo';
 
@@ -26,6 +27,7 @@ export interface EtatDb {
   affectations: Affectation[];
   conges: Conge[];
   saisiesTemps: SaisieTemps[];
+  modeles: ModeleProjet[];
   parametres: Parametres;
 }
 
@@ -33,7 +35,7 @@ export type CleCollection = Exclude<keyof EtatDb, 'parametres'>;
 
 const CLES_COLLECTIONS: CleCollection[] = [
   'competences', 'profils', 'equipes', 'lieux', 'joursFeries', 'personnes', 'projets', 'phases',
-  'jalons', 'taches', 'baselines', 'rapportsHebdo', 'affectations', 'conges', 'saisiesTemps',
+  'jalons', 'taches', 'baselines', 'rapportsHebdo', 'affectations', 'conges', 'saisiesTemps', 'modeles',
 ];
 
 function estEtatValide(valeur: unknown): valeur is EtatDb {
@@ -94,6 +96,10 @@ export class MockDb {
       const brut = localStorage.getItem(MOCK_CLE_STOCKAGE);
       if (brut !== null) {
         const lu: unknown = JSON.parse(brut);
+        // Migration lot 2 : un état enregistré avant F29 n'a pas de collection « modeles ».
+        if (typeof lu === 'object' && lu !== null && !Array.isArray((lu as Record<string, unknown>)['modeles'])) {
+          (lu as Record<string, unknown>)['modeles'] = [];
+        }
         if (estEtatValide(lu)) return lu;
       }
     } catch (erreur) {

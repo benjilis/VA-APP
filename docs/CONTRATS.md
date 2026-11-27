@@ -245,3 +245,19 @@ Fonctions pures du duo Déplacement/Filtres (vague 2, 3ᵉ duo) : `features/plan
 ## 7. Routes (créées en vague 0)
 
 `/login`, `/planning`, `/projets`, `/projets/:id` (onglets enfants `plan`, `taches`, `budget`, `baseline`, `rapport`), `/personnes`, `/conges`, `/temps`, `/rapports`, `/parametres` (onglets `general`, `lieux`, `profils`, `donnees`). Chaque page et chaque onglet a son composant dans son propre fichier, créé vide en vague 0, pour que les duos suivants travaillent sur des fichiers distincts.
+
+## 8. Lot 2 (CDC v0.2) — socle posé par l'orchestrateur
+
+### Droits (F24) — `core/auth/droits.ts` et `core/auth/droits.service.ts`
+- Fonctions pures : `rolePrincipal(user)`, `peut(user, action, { projet?, moi? })`, `estChefDe(projet, moi)`, `ficheDe(user, personnes)`, `peutSaisirPour(user, moi, personneId)`, `LIBELLE_ROLE`.
+- Actions : `voir_montants`, `modifier_projet`, `creer_projet`, `saisir_pour_autrui`, `approuver_conges`, `gerer_referentiels`, `acceder_parametres`, `gerer_modeles` (matrice H8 du CDC).
+- `DroitsService` (providedIn root) : signals `role`, `libelleRole`, `moi`, `voirMontants`, `creerProjet`, `approuverConges`, `gererReferentiels`, `accederParametres`, `gererModeles` ; méthodes `peut(action, projet?)`, `modifierProjet(projet)`, `saisirPour(personneId)`. **Les composants n'écrivent aucune règle d'accès eux-mêmes : ils passent par DroitsService.**
+- Comptes simulés (`core/auth/mock-users.ts`, ordre stable) : [0] Alice Admin (Admin, ProjectManager), [1] Bob Membre (Member), [2] Camille Lefèvre (ProjectManager, cheffe des projets p2 et p3 du jeu de démo). En test : `TestBed.inject(AuthService).login(MOCK_USERS[i].objectId)` avec `MockEntraIdAuthService` fourni pour `AuthService`.
+
+### Modèles de projet (F29) — `core/domain/modele.model.ts`, `core/services/modele.service.ts`
+- `ModeleProjet { id, nom, description, dureeJours, phases: ModelePhase[], jalons: ModeleJalon[], taches: ModeleTache[] }` : uniquement des décalages et durées en jours calendaires (voir le fichier).
+- `ModeleService extends CrudService<ModeleProjet>`, mock fourni par `provideMockServices()`, collection `modeles` dans `EtatDb` (vide dans le jeu de démo : le duo F29 y ajoutera les 2 modèles exigés par F29-C5).
+
+### Routes ajoutées
+- `/projets/:id/gantt` → `features/projets/fiche/onglets/gantt/projet-gantt.ts` (`ProjetGantt`), onglet « Gantt » entre « Tâches » et « Budget ».
+- `/modeles` → `features/modeles/modeles.ts` (`ModelesPage`).
