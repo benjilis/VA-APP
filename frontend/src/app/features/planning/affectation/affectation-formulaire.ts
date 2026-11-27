@@ -32,7 +32,7 @@ import { PhaseService } from '../../../core/services/phase.service';
 import { ProjetService } from '../../../core/services/projet.service';
 import { TacheService } from '../../../core/services/tache.service';
 import { formatFr } from '../../../core/utils/dates';
-import { injecterDroits } from '../injecter-droits';
+import { injecterDroits } from '../../../core/auth/injecter-droits';
 import { confirmer } from '../../../shared/ui/confirmation-dialog';
 import {
   BrouillonAffectation,

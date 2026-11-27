@@ -33,7 +33,7 @@ import { CriteresPlanning, ReferentielsFiltres, criteresVides } from './filtres/
 import { PlanningFiltres } from './filtres/planning-filtres';
 import { decalerReference, joursDeLaPeriode, libellePeriode } from './grille/grille.logique';
 import { PlanningGrille } from './grille/planning-grille';
-import { injecterDroits } from './injecter-droits';
+import { injecterDroits } from '../../core/auth/injecter-droits';
 import { CelluleCible, DonneesPlanning, VuePlanning } from './planning.model';
 
 /** Paramètres de requête sous forme d'objet : valeur simple si le paramètre n'est pas répété. */
