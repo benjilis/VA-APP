@@ -6,6 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { defer } from 'rxjs';
 import { Id, IsoDate } from '../../../../../core/domain/commun.model';
 import { LONGUEUR_NOM_MAX } from '../../../../../core/domain/constantes';
 import { Phase, StatutTache, Tache } from '../../../../../core/domain/projet.model';
@@ -13,6 +14,7 @@ import { NotificationService } from '../../../../../core/notifications/notificat
 import { PersonneService } from '../../../../../core/services/personne.service';
 import { PhaseService } from '../../../../../core/services/phase.service';
 import { TacheService } from '../../../../../core/services/tache.service';
+import { CascadeService } from '../gantt/cascade.service';
 import { datesValides } from '../../../projet.regles';
 import { LIBELLES_STATUT_TACHE, STATUTS_TACHE } from './taches.format';
 import { creeUnCycle, heuresEstimeesValides, nomTacheValide, predecesseursPossibles } from './taches.regles';
@@ -116,6 +118,7 @@ export class TacheFormulaire {
   private readonly dialogRef = inject<MatDialogRef<TacheFormulaire, Tache>>(MatDialogRef);
   private readonly tacheService = inject(TacheService);
   private readonly notifications = inject(NotificationService);
+  private readonly cascade = inject(CascadeService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly taches = toSignal(this.tacheService.watchAll(), { initialValue: [] as Tache[] });
@@ -183,7 +186,11 @@ export class TacheFormulaire {
     this.enCours.set(true);
     const existante = this.donnees.tache;
     const appel = existante
-      ? this.tacheService.update({ ...donnees, id: existante.id })
+      ? defer(async () => {
+          const miseAJour: Tache = { ...donnees, id: existante.id };
+          await this.cascade.appliquer(existante, miseAJour);
+          return miseAJour;
+        })
       : this.tacheService.create(donnees);
     appel.subscribe({
       next: (tache) => {
