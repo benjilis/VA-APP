@@ -122,6 +122,7 @@ function initialesDe(nom: string): string {
                 <app-grille-bloc
                   [bloc]="b"
                   [compact]="compact()"
+                  [modifiable]="estModifiable()(b.affectation)"
                   [selectionne]="selection().includes(b.affectation.id)"
                   [decalage]="decalageDe(b.affectation.id)"
                   (demarrer)="demarrerGlisser($event)"
@@ -243,6 +244,10 @@ export class PlanningGrille {
   readonly selection = input<Id[]>([]);
   /** Vue Plan de projet (F15-C4) : les blocs des autres projets sont grisés. */
   readonly projetMisEnAvant = input<Id | null>(null);
+  /** F24 : droit de modifier une affectation (par défaut, tout est modifiable). */
+  readonly estModifiable = input<(a: Affectation) => boolean>(() => true);
+  /** F24 : droit de saisir un congé pour une personne (par défaut, pour tout le monde). */
+  readonly peutSaisirPour = input<(personneId: Id) => boolean>(() => true);
 
   readonly celluleClic = output<CelluleCible>();
   readonly affectationClic = output<{ affectation: Affectation; ctrl: boolean }>();
@@ -419,7 +424,7 @@ export class PlanningGrille {
   }
 
   protected activerBloc(evenement: { affectation: Affectation; ctrl: boolean }): void {
-    if (this.clicSupprime) return;
+    if (this.clicSupprime || !this.estModifiable()(evenement.affectation)) return;
     this.affectationClic.emit(evenement);
   }
 
@@ -484,6 +489,8 @@ export class PlanningGrille {
 
   protected ouvrirMenu(evenement: MouseEvent, cible: CibleMenu): void {
     evenement.preventDefault();
+    const autorise = cible.type === 'affectation' ? this.estModifiable()(cible.affectation) : this.peutSaisirPour()(cible.cellule.personneId);
+    if (!autorise) return;
     this.menuX.set(evenement.clientX);
     this.menuY.set(evenement.clientY);
     this.cibleMenu.set(cible);
