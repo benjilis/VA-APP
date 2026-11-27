@@ -4,11 +4,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ActivatedRoute, RouterLink, RouterOutlet } from '@angular/router';
-import { map, switchMap } from 'rxjs';
+import { forkJoin, map, switchMap } from 'rxjs';
 import { injecterDroits } from '../../../core/auth/injecter-droits';
 import { Projet } from '../../../core/domain/projet.model';
+import { JalonService } from '../../../core/services/jalon.service';
+import { ModeleService } from '../../../core/services/modele.service';
+import { PhaseService } from '../../../core/services/phase.service';
 import { ProjetService } from '../../../core/services/projet.service';
+import { TacheService } from '../../../core/services/tache.service';
 import { formatFr } from '../../../core/utils/dates';
+import { ouvrirModeleDialogue } from '../../modeles/modele-dialogue';
+import { modeleDepuisProjet } from '../../modeles/modeles.regles';
 import { Onglet, OngletsNav } from '../../../shared/ui/onglets-nav';
 import { DonneesProjetFormulaire, ProjetFormulaire } from '../liste/projet-formulaire';
 import { LIBELLES_STATUT } from '../projet.format';
@@ -50,6 +56,9 @@ type Recherche = Projet | 'absent' | null;
             <span>Du {{ formatFr(p.dateDebut) }} au {{ formatFr(p.dateFin) }}</span>
           </p>
         </div>
+        @if (peutGererModeles()) {
+          <button matButton="outlined" type="button" (click)="enregistrerCommeModele(p)">Enregistrer comme modèle</button>
+        }
         @if (peutModifier(p)) {
           <button matButton="outlined" type="button" (click)="modifier(p)">Modifier</button>
         }
@@ -74,6 +83,10 @@ export class ProjetFiche {
   private readonly dialog = inject(MatDialog);
   private readonly projets = inject(ProjetService);
   private readonly droits = injecterDroits();
+  private readonly modeles = inject(ModeleService);
+  private readonly phases = inject(PhaseService);
+  private readonly jalons = inject(JalonService);
+  private readonly taches = inject(TacheService);
 
   private readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id') ?? '')), { initialValue: '' });
 
@@ -98,6 +111,29 @@ export class ProjetFiche {
 
   protected peutModifier(projet: Projet): boolean {
     return this.droits?.modifierProjet(projet) ?? true;
+  }
+
+  protected peutGererModeles(): boolean {
+    return this.droits?.gererModeles() ?? true;
+  }
+
+  /** F29-C2 : enregistre la structure du projet (phases, jalons, tâches) comme modèle. */
+  protected enregistrerCommeModele(projet: Projet): void {
+    ouvrirModeleDialogue(this.dialog, {
+      titre: 'Enregistrer comme modèle', nom: '', description: '', messageSucces: 'Modèle enregistré.',
+      enregistrer: (nom, description) =>
+        forkJoin([this.phases.list(), this.jalons.list(), this.taches.list()]).pipe(
+          switchMap(([phases, jalons, taches]) =>
+            this.modeles.create(modeleDepuisProjet(
+              projet,
+              phases.filter((x) => x.projetId === projet.id),
+              jalons.filter((x) => x.projetId === projet.id),
+              taches.filter((x) => x.projetId === projet.id),
+              nom, description,
+            )),
+          ),
+        ),
+    });
   }
 
   protected modifier(projet: Projet): void {

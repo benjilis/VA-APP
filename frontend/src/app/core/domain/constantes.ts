@@ -62,3 +62,6 @@ export const TEXTE_SUR_COULEUR: Record<string, string> = {
 export function texteSurCouleur(couleur: string): string {
   return TEXTE_SUR_COULEUR[couleur.toUpperCase()] ?? TEXTE_CLAIR;
 }
+
+/** Longueur maximale du nom d'un modèle de projet (F29). */
+export const MODELE_NOM_MAX = 200;
