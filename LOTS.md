@@ -127,6 +127,5 @@ Pic : 4 duos. Avant la vague 5, l'orchestrateur écrit le service de droits (`pe
 ---
 
 ## Après la maquette (hors périmètre actuel)
-- Back-end .NET : implémentations HTTP des contrats de F02, API et persistance SQLite puis PostgreSQL.
-- Authentification Entra ID réelle (MSAL côté front, Microsoft.Identity.Web côté back).
-- Droits par rôle selon la décision Q1.
+- Back-end : voir [docs/BACK-END-A-FAIRE.md](docs/BACK-END-A-FAIRE.md) (décisions prises, chantiers, estimation, questions de cadrage). Cadrage précis à faire avant le cahier des charges du back.
+- Décisions du 2026-11-28 : hébergement Docker sur une machine Linux d'un collègue (un seul environnement), PostgreSQL, **pas d'Entra ID** (authentification locale avec page de connexion et compte par défaut), jeu de données initial, branchement du front endpoint par endpoint, sécurité et tests d'intégration inclus.
