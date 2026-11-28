@@ -51,15 +51,19 @@
 | Avec le workflow d'agents (duos testeur et développeur, 4 en parallèle) | 1 à 2 jours pour le code et les tests ; un peu plus avec la sécurité et la conteneurisation |
 | Un développeur seul, classiquement | 3 à 5 semaines |
 
+## Objectif du projet (à garder en tête au cadrage)
+
+Démontrer qu'on peut produire, avec l'IA, une application complète en une semaine, mieux finie que ce qui se fait habituellement en entreprise. La priorité est la démonstration : une section qui n'est pas terminée à 100 % n'est pas bloquante. Arbitrer en faveur de ce qui se voit et fonctionne de bout en bout.
+
 ## Questions pour le cadrage
 
-| # | Question |
-|---|---|
-| B1 | Session par JWT ou par cookie ? Durée de session ? |
-| B2 | Gestion des comptes : qui crée les utilisateurs (l'admin uniquement ?), réinitialisation de mot de passe ? |
-| B3 | HTTPS : qui fournit le certificat et le nom de domaine sur la machine du collègue (reverse proxy existant ?) |
-| B4 | Sauvegarde de la base : fréquence, où ? |
-| B5 | Règles de suppression : que deviennent les affectations, tâches et temps quand on supprime un projet ou une personne ? |
-| B6 | Le jeu de données initial : données fictives de la maquette telles quelles, ou un jeu plus réaliste ? |
-| B7 | Version de PostgreSQL et contraintes de la machine hôte (ressources, ports disponibles, autres conteneurs) ? |
-| B8 | La maquette GitHub Pages (version mockée) reste-t-elle en ligne en parallèle ? |
+| # | Question | Réponse (2026-11-28) |
+|---|---|---|
+| B1 | Session par JWT ou par cookie ? Durée de session ? | **Cookie** (jugé plus sûr : cookie HttpOnly, Secure, SameSite). Durée de session : à fixer au cadrage. |
+| B2 | Gestion des comptes : qui crée les utilisateurs, réinitialisation de mot de passe ? | **Un compte administrateur par défaut** créé au démarrage ; ensuite, c'est la personne qui teste l'application qui crée les comptes (écran de gestion des comptes à prévoir). Réinitialisation de mot de passe : à préciser. |
+| B3 | HTTPS : qui fournit le certificat et le nom de domaine ? | **Le collègue** qui héberge. Reporté : HTTPS traité plus tard, pas bloquant pour la démonstration. |
+| B4 | Sauvegarde de la base : fréquence, où ? | Ouverte. |
+| B5 | Règles de suppression : que deviennent les données liées quand on supprime un projet ou une personne ? | **À décider côté métier** au moment de développer chaque suppression. |
+| B6 | Jeu de données initial : données fictives de la maquette telles quelles, ou un jeu plus réaliste ? | Ouverte (par défaut : reprendre le jeu de démo de la maquette). |
+| B7 | Version de PostgreSQL et contraintes de la machine hôte ? | **Inconnues pour l'instant** ; on s'adaptera (prévoir une configuration simple et légère, ports et ressources configurables). |
+| B8 | La maquette GitHub Pages (version mockée) reste-t-elle en ligne en parallèle ? | Ouverte. |
