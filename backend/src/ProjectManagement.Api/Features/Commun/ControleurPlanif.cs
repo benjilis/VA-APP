@@ -8,7 +8,6 @@ namespace ProjectManagement.Api.Features.Commun;
 /// Les règles d'accès passent par <see cref="Droits"/> ; aucune règle n'est écrite dans un contrôleur.
 /// </summary>
 [ApiController]
-[Produces("application/json")]
 public abstract class ControleurPlanif : ControllerBase
 {
     /// <summary>Utilisateur connecté (jamais null derrière RequireAuthorization).</summary>
