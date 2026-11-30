@@ -36,6 +36,12 @@ if (app.Configuration.GetValue<bool>("Database:MigrerAuDemarrage"))
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 }
 
+// Compte administrateur par défaut (si aucun compte), même quand la migration au démarrage est désactivée.
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<ComptesParDefaut>().AssurerAsync();
+}
+
 // Les exceptions non gérées et les réponses vides (404...) sortent en ProblemDetails, sans pile d'appels.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -48,6 +54,7 @@ if (app.Environment.IsDevelopment())
 app.UseCors(FrontendCors);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<ChangementObligatoireMiddleware>();
 
 app.MapGet("/api/health", async (AppDbContext db, ILogger<Program> journal, CancellationToken annulation) =>
 {
