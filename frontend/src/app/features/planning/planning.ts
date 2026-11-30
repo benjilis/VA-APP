@@ -1,3 +1,4 @@
+import { ficheDe } from '../../core/auth/droits';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatDialog } from '@angular/material/dialog';
@@ -195,7 +196,7 @@ export class PlanningPage {
 
   protected readonly donneesFiltrees = computed<DonneesPlanning | null>(() => {
     const d = this.donnees();
-    return d ? filtrerPlanning(d, this.criteres(), this.jours(), undefined, this.auth?.user()?.email) : null;
+    return d ? filtrerPlanning(d, this.criteres(), this.jours(), undefined, ficheDe(this.auth?.user() ?? null, d.personnes)?.email) : null;
   });
 
   /** Vrai quand aucune personne active n'existe, avant tout filtrage. */

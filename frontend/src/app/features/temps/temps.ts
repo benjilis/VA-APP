@@ -1,3 +1,4 @@
+import { ficheDe } from '../../core/auth/droits';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -224,8 +225,8 @@ export class TempsPage {
   );
 
   protected readonly personne = computed<Personne | null>(() => {
-    const email = this.auth.user()?.email;
-    return this.donnees()?.personnes.find((p) => p.email === email) ?? null;
+    const personnes = this.donnees()?.personnes;
+    return personnes ? ficheDe(this.auth.user(), personnes) : null;
   });
   private readonly ctx = computed<ContexteCapacite | null>(() => {
     const d = this.donnees();

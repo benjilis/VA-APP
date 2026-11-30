@@ -1,3 +1,4 @@
+import { ficheDe } from '../../core/auth/droits';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
@@ -197,14 +198,17 @@ export class CongeFormulaire {
     });
   }
 
-  /** Personne par défaut : celle dont l'e-mail est celui de l'utilisateur connecté, dès que la liste est connue. */
+  /** Personne par défaut : la fiche de l'utilisateur connecté (ficheDe : compte en mode api, e-mail en mode mocks). */
   private choisirPersonneConnectee(): void {
-    const email = this.auth.user()?.email.toLowerCase();
-    if (!email) return;
+    const user = this.auth.user();
+    if (!user) return;
     this.personneService
       .watchAll()
       .pipe(
-        map((liste) => liste.find((p) => p.email.toLowerCase() === email && !p.archive)),
+        map((liste) => {
+          const moi = ficheDe(user, liste);
+          return moi && !moi.archive ? moi : undefined;
+        }),
         filter((moi) => moi !== undefined),
         take(1),
         takeUntilDestroyed(),
