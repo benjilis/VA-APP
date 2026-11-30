@@ -114,3 +114,18 @@ Aucune depuis le plan validé.
 | 6 | Testeur + dev modèles | Sonnet ×2 | 147 007 / 164 900 | terminé | 0 |
 | 6b | Testeur + dev cascade | Sonnet ×2 | 112 642 / 90 223 | terminé | 0 |
 | final | Contrôle mécanique | Haiku | 71 027 | terminé (3 écarts corrigés) | 0 |
+
+---
+
+# Back-end — démarré le 2026-11-30
+
+## État courant
+- Plan : docs/PLAN-BACK-END.md (vagues B0 à B3). Contrats : docs/CONTRATS-API.md. R1 à R5 validés par l'utilisateur (réponses par défaut).
+- Vague B0 (socle) : scout de stack .NET puis duo testeur + développeur, dans le dépôt principal (un seul duo).
+
+## Décisions back
+| Date | Décision | Raison |
+|---|---|---|
+| 2026-11-30 | PostgreSQL en conteneur partout (dev, tests via Testcontainers, prod) | Demande utilisateur ; Docker 25 + Compose v2 présents |
+| 2026-11-30 | snake_case (EFCore.NamingConventions), énumérations en texte, jsonb pour baselines et modèles, `integer[]` pour les jours ouvrés | Lisibilité de la base, fidélité au front |
+| 2026-11-30 | Suppressions en `Restrict` en B0 | Règles de suppression à décider côté métier (B5) |
