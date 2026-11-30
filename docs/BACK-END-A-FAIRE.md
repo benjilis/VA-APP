@@ -9,7 +9,7 @@
 |---|---|
 | Hébergement | Sur une machine Linux d'un collègue (pas de cloud), qui fait tourner des conteneurs Docker. |
 | Environnements | Un seul environnement. |
-| Base de données | PostgreSQL (la base SQLite du squelette sera remplacée). |
+| Base de données | PostgreSQL **en conteneur Docker** dès le développement, dans les tests d'intégration et en production (la base SQLite du squelette est retirée). Plan détaillé : [PLAN-BACK-END.md](PLAN-BACK-END.md). |
 | Conteneurisation | Tout conteneurisé : API, front, base. |
 | Authentification | **Pas d'Entra ID** (pas de tenant personnel, celui de l'entreprise n'est pas utilisable pour ce projet). Authentification locale : page de connexion simple et compte par défaut. |
 | Données au démarrage | Un jeu de données initial (seed) pour que l'application ne soit pas vide une fois hébergée. |
@@ -36,7 +36,7 @@
    - Secrets hors du dépôt (variables d'environnement ou fichier `.env` non versionné).
    - Pas de données sensibles dans les journaux ; mise à jour des dépendances.
 8. **Branchement du front.** Implémentations HTTP des contrats endpoint par endpoint ; gestion du rafraîchissement en direct aujourd'hui assuré par `watchAll()` (rechargement après écriture ou mécanisme à choisir) ; gestion des erreurs réseau.
-9. **Tests d'intégration.** API testée de bout en bout sur une vraie base PostgreSQL de test (conteneur jetable).
+9. **Tests d'intégration.** API testée de bout en bout sur une vraie base PostgreSQL lancée en conteneur jetable (Testcontainers).
 10. **Jeu de données initial.** Reprendre le jeu de démo du front (`core/mock/seed/jeu-demo.ts`) côté serveur, chargé au premier démarrage si la base est vide.
 11. **Conteneurisation et déploiement.**
     - Images Docker : API .NET, front (fichiers statiques servis par un serveur web type Nginx, qui peut aussi relayer `/api` vers l'API), PostgreSQL.

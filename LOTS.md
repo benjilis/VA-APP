@@ -127,5 +127,5 @@ Pic : 4 duos. Avant la vague 5, l'orchestrateur écrit le service de droits (`pe
 ---
 
 ## Après la maquette (hors périmètre actuel)
-- Back-end : voir [docs/BACK-END-A-FAIRE.md](docs/BACK-END-A-FAIRE.md) (décisions prises, chantiers, estimation, questions de cadrage). Cadrage précis à faire avant le cahier des charges du back.
+- Back-end : plan de développement dans [docs/PLAN-BACK-END.md](docs/PLAN-BACK-END.md) (vagues B0 à B3, PostgreSQL en conteneur) ; préparation dans [docs/BACK-END-A-FAIRE.md](docs/BACK-END-A-FAIRE.md) (décisions prises, chantiers, estimation, questions de cadrage). Cadrage précis à faire avant le cahier des charges du back.
 - Décisions du 2026-11-28 : hébergement Docker sur une machine Linux d'un collègue (un seul environnement), PostgreSQL, **pas d'Entra ID** (authentification locale avec page de connexion et compte par défaut), jeu de données initial, branchement du front endpoint par endpoint, sécurité et tests d'intégration inclus.
