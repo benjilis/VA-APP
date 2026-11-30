@@ -7,6 +7,20 @@
       "runtimeArgs": ["ng", "serve", "--port", "4300"],
       "cwd": "frontend",
       "port": 4300
+    },
+    {
+      "name": "backend-api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/ProjectManagement.Api", "--no-launch-profile", "--environment", "Development", "--urls", "http://127.0.0.1:5099"],
+      "cwd": "backend",
+      "port": 5099
+    },
+    {
+      "name": "frontend-api",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["ng", "serve", "--configuration", "api", "--port", "4301"],
+      "cwd": "frontend",
+      "port": 4301
     }
   ]
 }

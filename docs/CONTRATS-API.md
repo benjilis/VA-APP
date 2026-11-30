@@ -185,3 +185,29 @@ Les comptes utilisateurs (authentification) arrivent en B1 avec leur propre migr
 | B2-C6 | Pages connexion (formulaire), changement de mot de passe (obligation bloquante) et gestion des comptes (admin) conformes au §3.3. | auto |
 | B2-C7 | Lint propre, build `api-production` sans erreur, tous les tests verts. | auto |
 | B2-C8 | Démonstration réelle : front en mode api + API + PostgreSQL de dev : connexion admin, changement obligatoire, création d'un compte, puis parcours de chaque écran (création, modification, suppression) sans erreur console. | manuel (orchestrateur) |
+
+## 4. Vague B3 — Données initiales, conteneurs, sécurité
+
+### 4.1 Groupe S — Jeu de données initial côté serveur (duo D1)
+- Port en C# du jeu de démonstration du front (`frontend/src/app/core/mock/seed/*`) : mêmes entités, mêmes noms, mêmes liens (référentiels, personnes, projets, phases, jalons, tâches, baseline, rapports, affectations, congés, saisies, modèles, paramètres). Les dates sont **relatives au jour du chargement**, avec la même logique que le front (mêmes décalages), pour que le planning de la semaine courante soit rempli.
+- Code dans `Data/Seed/` (`DonneesDemo.cs` + classes par domaine si utile), appelé au démarrage après les migrations et le compte admin, **seulement si la table `personnes` est vide**, dans une transaction (tout ou rien). Réglage `Seed:DonneesDemo` (bool, défaut `true` ; `false` dans `appsettings` de Testing pour ne pas polluer les tests existants — l'environnement Testing ne charge jamais le jeu par défaut).
+- Comptes de démonstration facultatifs : si `Seed:MotDePasseComptesDemo` est renseigné (≥ 12 caractères), création des comptes `camille` (chef de projet, fiche de Camille Lefèvre) et `bob` (membre, fiche du membre du jeu) avec ce mot de passe et `doitChangerMotDePasse = false`. Sinon aucun compte de démo.
+- Journal : une ligne d'information « Jeu de données de démonstration chargé (N personnes, M projets). ».
+
+### 4.2 Groupe C — Conteneurs (D2)
+- `backend/Dockerfile` : multi-étapes (`mcr.microsoft.com/dotnet/sdk:10.0` → `aspnet:10.0`), utilisateur non root, port 8080, `ASPNETCORE_ENVIRONMENT=Production`.
+- `frontend/Dockerfile` : build `npm ci` + `ng build --configuration api-production` puis `nginx:alpine` (non root si possible) ; `frontend/nginx.conf` : fichiers statiques avec repli `index.html`, relais `/api/` → `http://api:8080/api/`, en-têtes de sécurité (CSP adaptée à Angular et Material, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options DENY`, `Permissions-Policy`), compression, cache long des fichiers hachés.
+- `docker-compose.yml` (racine) : services `db` (postgres:17-alpine, volume nommé, sans port publié), `api` (dépend de `db` en bonne santé, migrations au démarrage), `web` (seul port publié, `${PLANIF_PORT:-8080}:8080`). Variables dans `.env` (modèle `.env.exemple` complété : `POSTGRES_PASSWORD`, `ADMIN_MOT_DE_PASSE`, `PLANIF_PORT`, `COOKIE_SECURISE` (défaut `false` tant que le HTTPS n'est pas en place), `MOT_DE_PASSE_COMPTES_DEMO` facultatif). Aucun secret dans les fichiers versionnés.
+- `docs/INSTALLATION.md` : prérequis, installation, première connexion (admin + changement obligatoire), mise à jour, sauvegarde/restauration `pg_dump` (R5), passage en HTTPS (`COOKIE_SECURISE=true` derrière le proxy du collègue), dépannage.
+
+### 4.3 Groupe Q — Revue de sécurité (D3, lecture seule)
+- Revue des endpoints (droits, validation, fuite de données, énumération), de l'authentification (cookie, hachage, limitation), des en-têtes, des journaux, des dépendances. Rapport classé par gravité avec correctifs proposés ; aucune modification de code.
+
+### 4.4 Critères d'acceptation B3
+| ID | Critère | Vérification |
+|---|---|---|
+| B3-C1 | Base vide → jeu de démo chargé une seule fois, dates relatives, liens cohérents ; base non vide → rien ; `Seed:DonneesDemo=false` → rien ; comptes de démo selon le réglage. | auto |
+| B3-C2 | `docker compose build` sans erreur ; images API et web non root. | auto |
+| B3-C3 | `docker compose up -d` sur une base vierge : application servie sur le port publié, `/api/health` ok via Nginx, connexion admin, données de démo présentes. | manuel (orchestrateur) |
+| B3-C4 | En-têtes de sécurité présents sur les réponses Nginx ; aucun secret versionné. | auto |
+| B3-C5 | Revue de sécurité : aucun point critique ou élevé non traité. | manuel (orchestrateur) |
