@@ -80,3 +80,70 @@ Les comptes utilisateurs (authentification) arrivent en B1 avec leur propre migr
 | B0-C7 | `GET /api/health` renvoie 200 `{status:"ok", base:"ok"}` base joignable, 503 `{status:"degrade", base:"injoignable"}` base injoignable. | auto |
 | B0-C8 | Une exception non gérée renvoie un 500 ProblemDetails sans pile hors Development ; une route `/api` inconnue renvoie un 404 ProblemDetails. | auto |
 | B0-C9 | `dotnet build` sans avertissement, `dotnet format --verify-no-changes` propre, `dotnet test` vert (tests unitaires et d'intégration). | auto |
+
+## 2. Vague B1 — Authentification, comptes, CRUD, règles et droits
+
+### 2.1 Socle posé par l'orchestrateur (à utiliser tel quel)
+- `Auth/Droits.cs` : `Role` (`admin`, `chef_de_projet`, `membre`), `UtilisateurCourant.Depuis(User)`, `Droits.Peut(u, ActionDroit, chefDeProjetId?)`, `Droits.PeutSaisirPour(u, personneId)`, `Droits.MessageInterdit`. **Aucune règle d'accès écrite dans un contrôleur** : toujours `Droits.Peut`.
+- `Auth/AuthentificationPlanif.cs` : cookie `planif.session` (HttpOnly, SameSite=Strict, Secure selon `Auth:CookieSecurise`, 8 h glissantes), 401/403 au lieu de redirections. `app.MapControllers().RequireAuthorization()` : tout contrôleur exige un utilisateur connecté, sauf `[AllowAnonymous]`.
+- Identité de test (environnement Testing uniquement) : en-têtes `X-Test-Role`, `X-Test-Personne`, `X-Test-Compte`, `X-Test-Doit-Changer`. Côté tests : `factory.ClientAdmin()`, `factory.ClientChef(personneId)`, `factory.ClientMembre(personneId)`, `factory.ClientAvec(...)` (`ClientsTest.cs`).
+- Claims : `compte_id`, `personne_id` (fiche Personne liée au compte, facultative), rôle (`ClaimTypes.Role`), `doit_changer_mot_de_passe`.
+
+### 2.2 Conventions d'API (tous les endpoints)
+- JSON en **camelCase**, mêmes noms et formes que les modèles du front (`frontend/src/app/core/domain/*.model.ts`) : ids en chaîne GUID, dates `AAAA-MM-JJ`, énumérations avec les valeurs texte du front.
+- `GET /api/<ressource>` (liste, filtres facultatifs en query), `GET /api/<ressource>/{id}`, `POST` → `201` + corps + en-tête `Location`, `PUT /api/<ressource>/{id}` (entité complète, id du corps = id de l'URL sinon 400) → `200` + corps, `DELETE /api/<ressource>/{id}` → `204`.
+- Erreurs, toutes en ProblemDetails : `400` validation (`errors` : dictionnaire champ → messages), `401` non connecté, `403` droits (`detail` = `Droits.MessageInterdit` ou message dédié), `404` id inconnu, `409` conflit métier (unicité, règle) avec `detail` = message exact ci-dessous.
+- Messages : ceux du CDC du front quand ils existent (ex. « La date de fin doit être postérieure ou égale à la date de début. », « Cet e-mail est déjà utilisé. »).
+- Suppressions : refus en `409` tant que l'élément est référencé (règles fines décidées plus tard, B5), avec `detail` = « Cet élément est utilisé et ne peut pas être supprimé. » sauf message dédié.
+- Montants masqués (F24-C4) : pour un **membre**, `personnes[].tauxHoraire` = `null` et, pour un projet de type `montant`, `projets[].budget` = `null`.
+
+### 2.3 Groupe A — Authentification et comptes (duo D1)
+- Nouvelle entité `Compte` (table `comptes`, migration `Comptes`) : `id`, `identifiant` (unique, insensible à la casse, ≤ 100), `hashMotDePasse` (`PasswordHasher` d'ASP.NET Core Identity), `role` (texte), `personneId` (nullable, FK `personnes`), `actif`, `doitChangerMotDePasse`, `creeLe`.
+- Compte par défaut au démarrage si aucun compte n'existe : identifiant `ComptesParDefaut:Admin:Identifiant` (défaut `admin`), mot de passe `ComptesParDefaut:Admin:MotDePasse` (obligatoire hors Development/Testing : démarrage en erreur explicite s'il manque), rôle `admin`, `doitChangerMotDePasse = true` (R2).
+- `POST /api/auth/connexion` (anonyme) `{ identifiant, motDePasse }` → `200 { id, identifiant, role, personneId, doitChangerMotDePasse }` + cookie ; échec ou compte inactif → `401` « Identifiant ou mot de passe incorrect. » ; plus de 5 échecs en 15 min pour un même identifiant → `429` « Trop de tentatives. Réessayez dans quelques minutes. ».
+- `POST /api/auth/deconnexion` → `204`, cookie supprimé. `GET /api/auth/moi` → `200` (même forme) ou `401`.
+- `POST /api/auth/mot-de-passe` `{ actuel, nouveau }` → `204` ; actuel faux → `400` « Mot de passe actuel incorrect. » ; nouveau < 12 caractères → `400` « Le mot de passe doit contenir au moins 12 caractères. » ; remet `doitChangerMotDePasse` à faux (et réémet le cookie).
+- Tant que `doitChangerMotDePasse` est vrai, tout endpoint hors `/api/auth/*` et `/api/health` → `403` « Changement de mot de passe obligatoire. ».
+- `/api/comptes` (Admin seulement, `GererComptes`) : `GET` liste (sans hash), `POST { identifiant, motDePasse, role, personneId? }`, `PUT /{id} { role, personneId, actif }`, `POST /{id}/reinitialiser-mot-de-passe { nouveau }` (→ `doitChangerMotDePasse = true`). Identifiant en double → `409` « Cet identifiant est déjà utilisé. » ; désactiver ou rétrograder le dernier admin actif → `409` « Il doit rester au moins un administrateur actif. ».
+
+### 2.4 Groupe R — Référentiels (duo D2)
+| Ressource | Routes | Lecture | Écriture | Règles serveur |
+|---|---|---|---|---|
+| Compétences | `/api/competences` | connecté | `GererReferentiels` | nom obligatoire ≤ 200, unique sans casse ni accents → 409 « Cette compétence existe déjà. » |
+| Profils | `/api/profils` | connecté | `GererReferentiels` | idem « Ce profil existe déjà. » ; `competenceIds` existants ; supprimer un profil utilisé → 409 « Ce profil est utilisé par N personne(s). » |
+| Équipes | `/api/equipes` | connecté | `GererReferentiels` | nom obligatoire |
+| Lieux | `/api/lieux` | connecté | `GererReferentiels` | nom unique « Ce lieu existe déjà. » ; suppression d'un lieu utilisé → 409 « Ce lieu est utilisé par N personne(s). » |
+| Jours fériés | `/api/jours-feries?lieuId=` | connecté | `GererReferentiels` | doublon (lieu, date) → 409 « Un jour férié existe déjà à cette date pour ce lieu. » |
+| Paramètres | `GET /api/parametres`, `PUT /api/parametres` | connecté | `AccederParametres` | ≥ 1 jour ouvré (« Cochez au moins un jour ouvré. »), heures/jour 0,5–24, taux 1–100 ; ligne créée avec les valeurs par défaut si absente |
+| Personnes | `/api/personnes?archives=true` | connecté (montants masqués pour un membre) | `GererReferentiels` | nom ≤ 200, e-mail valide et unique (« Cet e-mail est déjà utilisé. »), profil existant, heures/jour 0,5–24 (« Saisissez une valeur entre 0,5 et 24. »), taux ≥ 0 ; archivées exclues par défaut |
+
+### 2.5 Groupe P — Projets (duo D3)
+| Ressource | Routes | Lecture | Écriture | Règles serveur |
+|---|---|---|---|---|
+| Projets | `/api/projets?statut=` | connecté (budget montant masqué pour un membre) | création `CreerProjet` (un chef de projet devient chef : `chefDeProjetId` = sa fiche) ; modification/suppression `ModifierProjet` (chef du projet ou admin) | nom unique parmi les non archivés (« Un projet porte déjà ce nom. »), dates (message du CDC), budget ≥ 0, type « aucun » → budget 0 |
+| Phases | `/api/phases?projetId=` | connecté | `ModifierProjet` du projet | dates ; supprimer une phase utilisée détache affectations et tâches (`phaseId` null) puis supprime (F13-C4) |
+| Jalons | `/api/jalons?projetId=` | connecté | `ModifierProjet` du projet | nom et date obligatoires |
+| Tâches | `/api/taches?projetId=` | connecté | `ModifierProjet` du projet | dates, heures ≥ 0, prédécesseurs du même projet, **cycle refusé** → 409 « Cette dépendance créerait une boucle. » ; suppression retire la tâche des prédécesseurs de ses successeurs |
+| Baselines | `/api/baselines?projetId=` | connecté | `ModifierProjet` du projet | une seule par projet : `POST` remplace l'existante |
+| Rapports hebdo | `/api/rapports-hebdo?projetId=&semaine=` | connecté | `ModifierProjet` du projet | `semaine` = un lundi, unique par projet (`POST` sur une semaine existante → met à jour) ; risques/actions ≤ 2000 |
+| Modèles | `/api/modeles` | connecté | `GererModeles` | nom unique (« Un modèle porte déjà ce nom. »), ≤ 200 |
+
+### 2.6 Groupe L — Planning (duo D4)
+| Ressource | Routes | Lecture | Écriture | Règles serveur |
+|---|---|---|---|---|
+| Affectations | `/api/affectations?debut=&fin=&personneId=&projetId=` | connecté | `ModifierProjet` du projet de l'affectation (création : `CreerAffectation` + `ModifierProjet` du projet cible ; changement de projet : droit sur les deux) | dates, heures 0,25–24 par pas de 0,25 (« Saisissez une valeur entre 0,25 et 24 heures. »), personne et projet existants, projet non archivé |
+| Congés | `/api/conges?personneId=&statut=` | connecté ; un **membre** ne voit que ses congés | création/modification/suppression : `PeutSaisirPour(personneId)` ; statut forcé à `en_attente` à la création ; `POST /api/conges/{id}/approuver`, `POST /api/conges/{id}/refuser { motif? }` : `ApprouverConges` | dates, chevauchement avec un congé non refusé de la même personne → 409 « Un congé existe déjà sur cette période. », période sans jour ouvré → 400 « Cette période ne contient aucun jour ouvré. », heures/jour ≤ heures/jour de la personne |
+| Saisies de temps | `/api/saisies-temps?personneId=&debut=&fin=` | connecté ; un **membre** ne voit que les siennes | `PeutSaisirPour(personneId)` | heures 0–24 par pas de 0,25 ; total d'une journée > 24 h → 409 « Le total d'une journée ne peut pas dépasser 24 heures. » ; une seule saisie par (personne, affectation ou projet, date) : `POST` sur un doublon met à jour |
+
+### 2.7 Critères d'acceptation B1
+| ID | Critère | Vérification |
+|---|---|---|
+| B1-C1 | Connexion, déconnexion, `moi`, changement de mot de passe et blocage « changement obligatoire » conformes au §2.3, cookie HttpOnly + SameSite=Strict. | auto |
+| B1-C2 | Compte admin par défaut créé au premier démarrage avec `doitChangerMotDePasse`, mot de passe haché (jamais en clair en base), démarrage refusé hors Development/Testing sans mot de passe configuré. | auto |
+| B1-C3 | Limitation des tentatives de connexion (429 après 5 échecs en 15 min). | auto |
+| B1-C4 | Gestion des comptes réservée à l'admin, avec les règles du §2.3 (identifiant unique, dernier admin). | auto |
+| B1-C5 | Référentiels : CRUD, validations et messages du §2.4, droits (lecture pour tous les connectés, écriture admin), montants masqués pour un membre. | auto |
+| B1-C6 | Projets, phases, jalons, tâches, baselines, rapports hebdo, modèles : CRUD, validations et règles du §2.5 (cycle, détachement de phase, baseline unique, rapport par semaine), droits (chef de projet limité à ses projets). | auto |
+| B1-C7 | Affectations, congés (approbation), saisies de temps : CRUD, validations et règles du §2.6, droits (membre limité à lui-même). | auto |
+| B1-C8 | Conventions du §2.2 sur tous les endpoints : JSON camelCase conforme aux modèles du front, 201 + Location, 400/401/403/404/409 en ProblemDetails, 401 sans connexion. | auto |
+| B1-C9 | `dotnet build` 0 avertissement, `dotnet format` propre, `dotnet test` vert. | auto |

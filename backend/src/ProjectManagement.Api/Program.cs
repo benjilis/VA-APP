@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using ProjectManagement.Api.Auth;
@@ -16,12 +15,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         .UseSnakeCaseNamingConvention()
         .ReplaceService<IHistoryRepository, HistoriqueMigrationsRepository>());
 
-// Authentification Entra ID simulée (remplacée plus tard par Microsoft.Identity.Web).
-builder.Services.Configure<FakeEntraIdOptions>(builder.Configuration.GetSection(FakeEntraIdOptions.SectionName));
-builder.Services
-    .AddAuthentication(FakeEntraIdAuthenticationHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, FakeEntraIdAuthenticationHandler>(FakeEntraIdAuthenticationHandler.SchemeName, null);
-builder.Services.AddAuthorization();
+// Authentification locale par cookie + identité de test en environnement Testing (socle B1).
+builder.Services.AjouterAuthentificationPlanif(builder.Configuration, builder.Environment);
 
 const string FrontendCors = "Frontend";
 builder.Services.AddCors(o => o.AddPolicy(FrontendCors, p => p
@@ -66,15 +61,16 @@ app.MapGet("/api/health", async (AppDbContext db, ILogger<Program> journal, Canc
             new { status = "degrade", @base = "injoignable" },
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
-});
+}).AllowAnonymous();
 
 if (app.Environment.IsEnvironment("Testing"))
 {
     // Sert uniquement aux tests du gestionnaire d'erreurs.
-    app.MapGet("/api/test/erreur", () => { throw new InvalidOperationException("Erreur de test"); });
+    app.MapGet("/api/test/erreur", () => { throw new InvalidOperationException("Erreur de test"); }).AllowAnonymous();
 }
 
-app.MapControllers();
+// Tous les contrôleurs exigent un utilisateur connecté, sauf [AllowAnonymous] (ex. connexion).
+app.MapControllers().RequireAuthorization();
 
 app.Run();
 
