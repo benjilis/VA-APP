@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using ProjectManagement.Api.Auth;
@@ -5,7 +7,9 @@ using ProjectManagement.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// JSON en camelCase (par défaut) ; énumérations en texte avec les valeurs du front (AVenir -> "a_venir").
+builder.Services.AddControllers().AddJsonOptions(o =>
+    o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)));
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 
