@@ -41,7 +41,8 @@ public sealed class AffectationsController(AppDbContext db) : ControleurPlanif
         var invalide = await ValiderAsync(dto, projet, ct);
         if (invalide is not null) return invalide;
 
-        var a = new Affectation { Id = dto.Id == Guid.Empty ? Guid.NewGuid() : dto.Id };
+        var id = dto.Id == Guid.Empty || await db.Affectations.AnyAsync(x => x.Id == dto.Id, ct) ? Guid.NewGuid() : dto.Id;
+        var a = new Affectation { Id = id };
         dto.Appliquer(a);
         db.Affectations.Add(a);
         await db.SaveChangesAsync(ct);

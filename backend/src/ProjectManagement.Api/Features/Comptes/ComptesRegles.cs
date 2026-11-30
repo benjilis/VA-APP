@@ -7,11 +7,20 @@ public static class ComptesRegles
 {
     public const int LongueurMinimaleMotDePasse = 12;
     public const int LongueurMaximaleIdentifiant = 100;
+    public const int LongueurMaximaleMotDePasse = 128;
+    public const string MessageMotDePasseLong = "Le mot de passe ne doit pas dépasser 128 caractères.";
+    public const string MessageMotDePasseIdentique = "Le nouveau mot de passe doit être différent de l'actuel.";
     public const string MessageMotDePasseCourt = "Le mot de passe doit contenir au moins 12 caractères.";
     public const string MessageIdentifiantDoublon = "Cet identifiant est déjà utilisé.";
     public const string MessageDernierAdmin = "Il doit rester au moins un administrateur actif.";
 
     public static bool MotDePasseAssezLong(string? motDePasse) => motDePasse is { Length: >= LongueurMinimaleMotDePasse };
+
+    /// <summary>Message d'erreur sur un nouveau mot de passe (trop court ou trop long), null s'il est acceptable.</summary>
+    public static string? ErreurMotDePasse(string? motDePasse) =>
+        !MotDePasseAssezLong(motDePasse) ? MessageMotDePasseCourt
+        : motDePasse!.Length > LongueurMaximaleMotDePasse ? MessageMotDePasseLong
+        : null;
 
     public static bool RoleValide(string? role) => role is Roles.Admin or Roles.ChefDeProjet or Roles.Membre;
 

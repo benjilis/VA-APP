@@ -1,3 +1,4 @@
+using ProjectManagement.Api.Features.Planning;
 using ProjectManagement.Api.Features.Projets;
 
 namespace ProjectManagement.Api.Features.Taches;
@@ -12,6 +13,8 @@ public static class TachesRegles
         ProjetsRegles.ValiderNom(t.Nom, erreurs);
         ProjetsRegles.ValiderDates(t.DateDebut, t.DateFin, erreurs);
         if (t.HeuresEstimees < 0) erreurs["heuresEstimees"] = "Les heures estimées ne peuvent pas être négatives.";
+        else if (t.HeuresEstimees > PlanningRegles.MontantMax) erreurs["heuresEstimees"] = PlanningRegles.MessageMontantMax;
+        if (!PlanningRegles.EnumDefinie(t.Statut)) erreurs["statut"] = PlanningRegles.MessageValeurInconnue;
         return erreurs;
     }
 

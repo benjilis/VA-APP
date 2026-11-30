@@ -9,6 +9,14 @@ public static class CongesRegles
     public const string MessageHeuresPositives = "Saisissez un nombre d'heures supérieur à 0.";
     public const string MessageHeuresSuperieures = "Les heures par jour ne peuvent pas dépasser celles de la personne.";
 
+    /// <summary>
+    /// Un congé déjà traité (approuvé ou refusé) que modifie (dates, type, heures) quelqu'un qui ne peut pas approuver
+    /// doit être revalidé : statut « en attente », motif de refus effacé.
+    /// </summary>
+    public static bool DoitRepasserEnAttente(Conge actuel, CongeDto dto, bool peutApprouver) =>
+        !peutApprouver && actuel.Statut != StatutConge.EnAttente
+        && (actuel.Type != dto.Type || actuel.DateDebut != dto.DateDebut || actuel.DateFin != dto.DateFin || actuel.HeuresParJour != dto.HeuresParJour);
+
     public const string MessageStatutInconnu = "Statut inconnu : en_attente, approuve ou refuse.";
 
     /// <summary>Statut depuis son texte du front (<c>en_attente</c>, <c>approuve</c>, <c>refuse</c>) ; null si absent ou inconnu.</summary>

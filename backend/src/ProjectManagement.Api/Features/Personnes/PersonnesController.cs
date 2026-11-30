@@ -37,7 +37,8 @@ public sealed class PersonnesController(AppDbContext db) : ControleurReferentiel
         if (erreurs.Count > 0) return Invalide(erreurs);
         if (await EmailPrisAsync(entree.Email!, null, ct)) return Conflit(PersonnesRegles.MessageEmailPris);
 
-        var personne = new Personne { Id = entree.Id ?? Guid.NewGuid() };
+        var id = entree.Id is { } fourni && fourni != Guid.Empty && !await Db.Personnes.AnyAsync(p => p.Id == fourni, ct) ? fourni : Guid.NewGuid();
+        var personne = new Personne { Id = id };
         Appliquer(personne, entree);
         personne.CompetenceIds = competences;
         Db.Personnes.Add(personne);

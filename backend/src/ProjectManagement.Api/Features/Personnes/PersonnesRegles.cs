@@ -29,6 +29,7 @@ public static partial class PersonnesRegles
 
         if (entree.ProfilId is null || entree.ProfilId == Guid.Empty) erreurs["profilId"] = "Le profil est obligatoire.";
         if (entree.HeuresParJour is not (>= 0.5m and <= 24m)) erreurs["heuresParJour"] = MessageHeures;
+        if (entree.Type is { } type && !Enum.IsDefined(type)) erreurs["type"] = "Valeur inconnue.";
         if (entree.TauxHoraire is < 0 or > TauxMax) erreurs["tauxHoraire"] = "Saisissez un taux positif ou nul.";
         return erreurs;
     }

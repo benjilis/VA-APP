@@ -38,6 +38,7 @@ public static class ClaimsPlanif
     public const string CompteId = "compte_id";
     public const string PersonneId = "personne_id";
     public const string DoitChangerMotDePasse = "doit_changer_mot_de_passe";
+    public const string Stamp = "stamp";
 }
 
 /// <summary>Utilisateur connecté, tel que vu par les règles de droits.</summary>
