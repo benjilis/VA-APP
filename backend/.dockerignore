@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+tests/
+.config/
+.vs/
+**/*.db
+**/.env*
+Dockerfile
+.dockerignore
