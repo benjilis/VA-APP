@@ -9,7 +9,7 @@ public sealed class Parametres
 
     /// <summary>1 = lundi ... 7 = dimanche.</summary>
     public int[] JoursOuvres { get; set; } = [1, 2, 3, 4, 5];
-    public decimal HeuresParJourDefaut { get; set; } = 7.5m;
+    public decimal HeuresParJourDefaut { get; set; } = 7m;
 
     /// <summary>1 à 100.</summary>
     public int TauxUtilisationCible { get; set; } = 80;
