@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using ProjectManagement.Api.Auth;
 using ProjectManagement.Api.Data;
+using ProjectManagement.Api.Data.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,7 @@ if (app.Configuration.GetValue<bool>("Database:MigrerAuDemarrage"))
 using (var scope = app.Services.CreateScope())
 {
     await scope.ServiceProvider.GetRequiredService<ComptesParDefaut>().AssurerAsync();
+    await ChargementDonneesDemo.ExecuterAsync(scope.ServiceProvider);
 }
 
 // Les exceptions non gérées et les réponses vides (404...) sortent en ProblemDetails, sans pile d'appels.
