@@ -1,13 +1,20 @@
-import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { authGuard, doitChangerGuard } from './core/auth/auth.guard';
 import { parametresGuard } from './core/auth/droits.guard';
+import { MODE_DONNEES_JETON } from './core/config/mode-donnees.jeton';
+
+/** Les comptes n'existent qu'en mode api : en mode mocks, retour à la page des paramètres. */
+const comptesGuard: CanActivateFn = () =>
+  inject(MODE_DONNEES_JETON) === 'api' ? true : inject(Router).createUrlTree(['/parametres']);
 
 /** Chaque page et chaque onglet est chargé à la demande depuis son propre fichier. */
 export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/login/login').then((m) => m.Login) },
+  { path: 'mot-de-passe', canActivate: [authGuard], loadComponent: () => import('./features/mot-de-passe/mot-de-passe').then((m) => m.MotDePasse) },
   {
     path: '',
-    canActivate: [authGuard],
+    canActivate: [authGuard, doitChangerGuard],
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'planning' },
@@ -47,6 +54,7 @@ export const routes: Routes = [
           { path: 'general', loadComponent: () => import('./features/parametres/general/parametres-general').then((m) => m.ParametresGeneral) },
           { path: 'lieux', loadComponent: () => import('./features/parametres/lieux/parametres-lieux').then((m) => m.ParametresLieux) },
           { path: 'profils', loadComponent: () => import('./features/parametres/profils/parametres-profils').then((m) => m.ParametresProfils) },
+          { path: 'comptes', canActivate: [comptesGuard], loadComponent: () => import('./features/parametres/comptes/parametres-comptes').then((m) => m.ParametresComptes) },
           { path: 'donnees', loadComponent: () => import('./features/parametres/donnees/parametres-donnees').then((m) => m.ParametresDonnees) },
         ],
       },
