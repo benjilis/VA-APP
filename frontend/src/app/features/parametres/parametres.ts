@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { MODE_DONNEES_JETON } from '../../core/config/mode-donnees.jeton';
 import { Onglet, OngletsNav } from '../../shared/ui/onglets-nav';
 
 const ONGLETS: Onglet[] = [
@@ -8,6 +9,7 @@ const ONGLETS: Onglet[] = [
   { libelle: 'Profils et compétences', chemin: 'profils' },
   { libelle: 'Données', chemin: 'donnees' },
 ];
+const ONGLET_COMPTES: Onglet = { libelle: 'Comptes', chemin: 'comptes' };
 
 @Component({
   selector: 'app-parametres',
@@ -24,5 +26,8 @@ const ONGLETS: Onglet[] = [
   `,
 })
 export class ParametresPage {
-  protected readonly onglets = ONGLETS;
+  private readonly mode = inject(MODE_DONNEES_JETON);
+
+  /** « Comptes » n'existe qu'en mode api (comptes de connexion gérés par le serveur). */
+  protected readonly onglets = this.mode === 'api' ? [...ONGLETS, ONGLET_COMPTES] : ONGLETS;
 }

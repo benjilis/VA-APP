@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { map } from 'rxjs';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { MODE_DONNEES_JETON } from '../core/config/mode-donnees.jeton';
 import { DroitsService } from '../core/auth/droits.service';
 import { CongeService } from '../core/services/conge.service';
 import { DonneesDemoService } from '../core/services/donnees-demo.service';
@@ -56,6 +57,12 @@ const MENU: EntreeMenu[] = [
             <span class="nom">{{ auth.user()?.name }}</span>
             <span class="role" data-testid="role-utilisateur">{{ droits.libelleRole() }}</span>
           </span>
+          @if (afficherComptes()) {
+            <a matButton routerLink="/parametres/comptes">Comptes</a>
+          }
+          @if (auth.modeConnexion === 'formulaire') {
+            <a matButton routerLink="/mot-de-passe">Changer mon mot de passe</a>
+          }
           <button matButton type="button" (click)="deconnexion()">Déconnexion</button>
         </header>
         @if (!donnees.persistanceDisponible()) {
@@ -109,6 +116,7 @@ export class Shell {
   protected readonly droits = inject(DroitsService);
   protected readonly donnees = inject(DonneesDemoService);
   private readonly router = inject(Router);
+  private readonly mode = inject(MODE_DONNEES_JETON);
 
   /** Congés à traiter : pastille sur l'entrée « Congés » (F18-C1). */
   protected readonly congesEnAttente = toSignal(
@@ -120,6 +128,8 @@ export class Shell {
   protected readonly menuVisible = computed(() =>
     MENU.filter((e) => e.url !== '/parametres' || this.droits.accederParametres()),
   );
+  /** Gestion des comptes : mode api et administrateur uniquement. */
+  protected readonly afficherComptes = computed(() => this.mode === 'api' && this.droits.accederParametres());
   protected readonly aujourdhui = new Date();
 
   protected readonly initiales = computed(() =>
@@ -133,6 +143,7 @@ export class Shell {
 
   protected deconnexion(): void {
     this.auth.logout();
-    void this.router.navigateByUrl('/login');
+    // Sans route de connexion (tests isolés), la navigation échoue : sans conséquence.
+    this.router.navigateByUrl('/login').catch(() => undefined);
   }
 }
