@@ -3,6 +3,7 @@
     <Project Path="src/ProjectManagement.Api/ProjectManagement.Api.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/ProjectManagement.Api.IntegrationTests/ProjectManagement.Api.IntegrationTests.csproj" />
     <Project Path="tests/ProjectManagement.Api.Tests/ProjectManagement.Api.Tests.csproj" />
   </Folder>
 </Solution>

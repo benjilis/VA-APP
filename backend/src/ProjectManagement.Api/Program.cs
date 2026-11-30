@@ -8,9 +8,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-// Base de données : SQLite (migration PostgreSQL prévue -> UseNpgsql).
+// Base de données : PostgreSQL (chaîne ConnectionStrings:Default), noms en snake_case.
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+        .UseSnakeCaseNamingConvention());
 
 // Authentification Entra ID simulée (remplacée plus tard par Microsoft.Identity.Web).
 builder.Services.Configure<FakeEntraIdOptions>(builder.Configuration.GetSection(FakeEntraIdOptions.SectionName));
@@ -26,12 +27,6 @@ builder.Services.AddCors(o => o.AddPolicy(FrontendCors, p => p
     .AllowAnyMethod()));
 
 var app = builder.Build();
-
-// Création du schéma au démarrage tant qu'il n'y a pas de migrations.
-using (var scope = app.Services.CreateScope())
-{
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureCreated();
-}
 
 if (app.Environment.IsDevelopment())
 {

@@ -83,6 +83,7 @@ web_modules/
 .env
 .env.*
 !.env.example
+!.env.exemple
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache

@@ -4,8 +4,7 @@ using ProjectManagement.Api.Domain;
 namespace ProjectManagement.Api.Data;
 
 /// <summary>
-/// Contexte EF Core. Fournisseur SQLite pour l'instant ; la bascule vers PostgreSQL
-/// se fera en remplaçant UseSqlite par UseNpgsql dans Program.cs (et en générant les migrations).
+/// Contexte EF Core (fournisseur PostgreSQL configuré dans Program.cs).
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
