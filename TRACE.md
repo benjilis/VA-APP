@@ -1,4 +1,4 @@
-# TRACE — matrice de traçabilité
+# TRACE — matrice de Auth/ConnexionTests.cs | 17 tests ; vérifié en réel sur la base de dev (connexion admin, 403 avant changement, 204, 200 après) | vérifié Auth/CompteParDefautTests.cs | 7 tests ; hash PBKDF2 constaté en base de dev | vérifié Auth/ConnexionTests.cs | 4 tests | vérifié Auth/ComptesTests.cs | 19 tests (un test contradictoire corrigé par l’orchestrateur) | vérifié Referentiels/*.cs | 80 tests | vérifié Projets/*.cs | 129 tests | vérifié Planning/*.cs | 61 tests | vérifié Auth, Referentiels, Projets, Planning | 55 tests | vérifié contrôle Haiku | build 0 avertissement, format 0, 541/541 verts sur 2 passages, 0 paquet vulnérable | vérifié |||||||||traçabilité
 
 Réservé à l'orchestrateur. Source : CAHIER_DES_CHARGES.md.
 
@@ -178,12 +178,12 @@ Réservé à l'orchestrateur. Source : CAHIER_DES_CHARGES.md.
 | B0-C7 | Back B0 — Socle | `GET /api/health` renvoie 200 `{status:"ok", base:"ok"}` base joignable, 503 `{status:"degrade", base:"injoignable"}` base injoignable. | auto | | | vérifiée |
 | B0-C8 | Back B0 — Socle | Une exception non gérée renvoie un 500 ProblemDetails sans pile hors Development ; une route `/api` inconnue renvoie un 404 ProblemDetails. | auto | | | vérifiée |
 | B0-C9 | Back B0 — Socle | `dotnet build` sans avertissement, `dotnet format --verify-no-changes` propre, `dotnet test` vert (tests unitaires et d'intégration). | auto | | | vérifiée |
-| B1-C1 | Back B1 — Auth et CRUD | Connexion, déconnexion, `moi`, changement de mot de passe et blocage « changement obligatoire » conformes au §2.3, cookie HttpOnly + SameSite=Strict. | auto | | | à faire |
-| B1-C2 | Back B1 — Auth et CRUD | Compte admin par défaut créé au premier démarrage avec `doitChangerMotDePasse`, mot de passe haché (jamais en clair en base), démarrage refusé hors Development/Testing sans mot de passe configuré. | auto | | | à faire |
-| B1-C3 | Back B1 — Auth et CRUD | Limitation des tentatives de connexion (429 après 5 échecs en 15 min). | auto | | | à faire |
-| B1-C4 | Back B1 — Auth et CRUD | Gestion des comptes réservée à l'admin, avec les règles du §2.3 (identifiant unique, dernier admin). | auto | | | à faire |
-| B1-C5 | Back B1 — Auth et CRUD | Référentiels : CRUD, validations et messages du §2.4, droits (lecture pour tous les connectés, écriture admin), montants masqués pour un membre. | auto | | | à faire |
-| B1-C6 | Back B1 — Auth et CRUD | Projets, phases, jalons, tâches, baselines, rapports hebdo, modèles : CRUD, validations et règles du §2.5 (cycle, détachement de phase, baseline unique, rapport par semaine), droits (chef de projet limité à ses projets). | auto | | | à faire |
-| B1-C7 | Back B1 — Auth et CRUD | Affectations, congés (approbation), saisies de temps : CRUD, validations et règles du §2.6, droits (membre limité à lui-même). | auto | | | à faire |
-| B1-C8 | Back B1 — Auth et CRUD | Conventions du §2.2 sur tous les endpoints : JSON camelCase conforme aux modèles du front, 201 + Location, 400/401/403/404/409 en ProblemDetails, 401 sans connexion. | auto | | | à faire |
-| B1-C9 | Back B1 — Auth et CRUD | `dotnet build` 0 avertissement, `dotnet format` propre, `dotnet test` vert. | auto | | | à faire |
+| B1-C1 | Back B1 — Auth et CRUD | Connexion, déconnexion, `moi`, changement de mot de passe et blocage « changement obligatoire » conformes au §2.3, cookie HttpOnly + SameSite=Strict. | auto | Auth/ConnexionTests.cs | 17 tests ; vérifié en réel sur la base de dev (connexion admin, 403 avant changement, 204, puis 200) | vérifié |
+| B1-C2 | Back B1 — Auth et CRUD | Compte admin par défaut créé au premier démarrage avec `doitChangerMotDePasse`, mot de passe haché (jamais en clair en base), démarrage refusé hors Development/Testing sans mot de passe configuré. | auto | Auth/CompteParDefautTests.cs | 7 tests ; hash PBKDF2 constaté en base de dev | vérifié |
+| B1-C3 | Back B1 — Auth et CRUD | Limitation des tentatives de connexion (429 après 5 échecs en 15 min). | auto | Auth/ConnexionTests.cs | 4 tests | vérifié |
+| B1-C4 | Back B1 — Auth et CRUD | Gestion des comptes réservée à l'admin, avec les règles du §2.3 (identifiant unique, dernier admin). | auto | Auth/ComptesTests.cs | 19 tests (un test contradictoire corrigé par l’orchestrateur) | vérifié |
+| B1-C5 | Back B1 — Auth et CRUD | Référentiels : CRUD, validations et messages du §2.4, droits (lecture pour tous les connectés, écriture admin), montants masqués pour un membre. | auto | Referentiels/*.cs | 80 tests | vérifié |
+| B1-C6 | Back B1 — Auth et CRUD | Projets, phases, jalons, tâches, baselines, rapports hebdo, modèles : CRUD, validations et règles du §2.5 (cycle, détachement de phase, baseline unique, rapport par semaine), droits (chef de projet limité à ses projets). | auto | Projets/*.cs | 129 tests | vérifié |
+| B1-C7 | Back B1 — Auth et CRUD | Affectations, congés (approbation), saisies de temps : CRUD, validations et règles du §2.6, droits (membre limité à lui-même). | auto | Planning/*.cs | 61 tests | vérifié |
+| B1-C8 | Back B1 — Auth et CRUD | Conventions du §2.2 sur tous les endpoints : JSON camelCase conforme aux modèles du front, 201 + Location, 400/401/403/404/409 en ProblemDetails, 401 sans connexion. | auto | Auth, Referentiels, Projets, Planning | 55 tests | vérifié |
+| B1-C9 | Back B1 — Auth et CRUD | `dotnet build` 0 avertissement, `dotnet format` propre, `dotnet test` vert. | auto | contrôle Haiku | build 0 avertissement, format 0, 541/541 verts sur 2 passages, 0 paquet vulnérable | vérifié |

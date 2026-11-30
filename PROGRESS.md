@@ -140,3 +140,22 @@ Aucune depuis le plan validé.
 | B0 | Scout stack .NET + PostgreSQL | Sonnet | 89 802 | terminé | 0 |
 | B0 | Testeur socle | Sonnet | 151 165 | terminé (rouge) | 0 |
 | B0 | Développeur socle | Sonnet | 171 916 | terminé | 0 |
+
+## Vague B1 terminée (2026-11-30)
+- Socle orchestrateur (droits, cookie, identité de test, base de contrôleur), puis 4 duos en parallèle dans des worktrees : D1 auth/comptes, D2 référentiels, D3 projets, D4 planning. Fusion sans conflit ; retouches : retrait de `[Produces]` sur la base (erreurs en `application/problem+json`, repéré par D4), suppression du contournement de D4, nom d'entité `Parametres` qualifié, un test D1 contradictoire corrigé.
+- Contrôle Haiku : build 0 avertissement, format propre, 541/541 verts sur 2 passages, 0 paquet vulnérable, aucun rôle en dur, tous les contrôleurs héritent de `ControleurPlanif`.
+- Vérifié en réel sur la base de dev : migration `Comptes`, admin par défaut haché, 403 avant changement de mot de passe, 200 après.
+- Choix retenus : compte créé par l'admin sans changement obligatoire (seule la réinitialisation l'impose) ; FK `comptes.personne_id` en `Restrict` ; un chef peut céder son projet ; suppression d'un projet non vide → 409.
+- Incident : coupure réseau, 3 développeurs relancés depuis leur transcript sans perte.
+
+| Vague | Agent | Modèle | Tokens | Statut | Relances |
+|---|---|---|---|---|---|
+| B1 | Testeur D1 auth | Sonnet | 128 201 | terminé (rouge) | 0 |
+| B1 | Testeur D2 référentiels | Sonnet | 138 928 | terminé (rouge) | 0 |
+| B1 | Testeur D3 projets | Sonnet | 161 245 | terminé (rouge) | 0 |
+| B1 | Testeur D4 planning | Sonnet | 136 306 | terminé (rouge) | 0 |
+| B1 | Développeur D1 | Sonnet | 201 808 | terminé | 1 (réseau) |
+| B1 | Développeur D2 | Sonnet | 179 276 | terminé | 1 (réseau) |
+| B1 | Développeur D3 | Sonnet | 186 042 | terminé | 1 (réseau) |
+| B1 | Développeur D4 | Sonnet | 151 888 | terminé | 0 |
+| B1 | Contrôle mécanique | Haiku | 73 089 | terminé | 0 |
