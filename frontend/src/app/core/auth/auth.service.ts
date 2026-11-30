@@ -1,19 +1,38 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, Signal, computed, signal } from '@angular/core';
+import { Observable, of, throwError } from 'rxjs';
 import { AuthUser } from './auth.model';
 import { MOCK_TENANT_ID, MOCK_USERS } from './mock-users';
 
 /**
- * Contrat d'authentification. L'implémentation simulée sera remplacée par une
- * implémentation MSAL (@azure/msal-angular) branchée sur Entra ID, sans toucher aux consommateurs.
+ * Contrat d'authentification (B2). Deux implémentations :
+ * - `MockEntraIdAuthService` (mode mocks) : sélecteur de comptes de démonstration ;
+ * - `ApiAuthService` (mode api) : formulaire identifiant / mot de passe, session par cookie (`/api/auth/*`).
+ * Les membres non abstraits ont une valeur par défaut adaptée au mode mocks.
  */
 export abstract class AuthService {
   abstract readonly user: () => AuthUser | null;
   abstract readonly isAuthenticated: () => boolean;
-  /** Comptes proposés à la connexion (simulation du sélecteur de compte Microsoft). */
+  /** `selecteur` : liste de comptes de démonstration ; `formulaire` : identifiant et mot de passe. */
+  readonly modeConnexion: 'selecteur' | 'formulaire' = 'selecteur';
+  /** Vrai tant que l'utilisateur doit changer son mot de passe (compte admin par défaut, réinitialisation). */
+  readonly doitChangerMotDePasse: Signal<boolean> = signal(false);
+  /** Comptes proposés à la connexion (mode `selecteur`). */
   abstract availableAccounts(): AuthUser[];
   abstract login(objectId: string): boolean;
   abstract logout(): void;
   abstract getAccessToken(): string | null;
+  /** Restaure la session au démarrage de l'application (mode api : `GET /api/auth/moi`). Ne doit jamais échouer. */
+  initialiser(): Observable<void> {
+    return of(undefined);
+  }
+  /** Mode `formulaire` : connexion. Échoue avec une `ErreurApi` dont le message est affichable. */
+  abstract connecter(identifiant: string, motDePasse: string): Observable<void>;
+  /** Mode `formulaire` : changement du mot de passe de l'utilisateur connecté. */
+  abstract changerMotDePasse(actuel: string, nouveau: string): Observable<void>;
+  /** Session expirée ou refusée par le serveur (401) : oublie l'utilisateur sans appeler le serveur. */
+  oublierSession(): void {
+    this.logout();
+  }
   hasRole(role: string): boolean {
     return this.user()?.roles.includes(role) ?? false;
   }
@@ -42,6 +61,14 @@ export class MockEntraIdAuthService extends AuthService {
   logout(): void {
     this.current.set(null);
     this.persist(null);
+  }
+
+  connecter(): Observable<void> {
+    return throwError(() => new Error('Connexion par mot de passe indisponible en mode démonstration.'));
+  }
+
+  changerMotDePasse(): Observable<void> {
+    return throwError(() => new Error('Changement de mot de passe indisponible en mode démonstration.'));
   }
 
   /** Jeton factice (non signé) : le back simulé identifie l'utilisateur via l'en-tête X-Fake-User. */

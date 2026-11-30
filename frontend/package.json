@@ -8,7 +8,9 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "start:api": "ng serve --configuration api",
+    "build:api": "ng build --configuration api-production"
   },
   "private": true,
   "packageManager": "npm@11.20.0",

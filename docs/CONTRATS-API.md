@@ -147,3 +147,41 @@ Les comptes utilisateurs (authentification) arrivent en B1 avec leur propre migr
 | B1-C7 | Affectations, congés (approbation), saisies de temps : CRUD, validations et règles du §2.6, droits (membre limité à lui-même). | auto |
 | B1-C8 | Conventions du §2.2 sur tous les endpoints : JSON camelCase conforme aux modèles du front, 201 + Location, 400/401/403/404/409 en ProblemDetails, 401 sans connexion. | auto |
 | B1-C9 | `dotnet build` 0 avertissement, `dotnet format` propre, `dotnet test` vert. | auto |
+
+## 3. Vague B2 — Branchement du front sur l'API
+
+### 3.1 Socle posé par l'orchestrateur (à utiliser tel quel)
+- **Mode de données** : `core/config/mode-donnees.ts` (`MODE_DONNEES = 'mocks'`) remplacé par `mode-donnees.api.ts` (`'api'`) dans les configurations de build `api` (développement) et `api-production`. `npm start` et `npm run build` restent en mocks (GitHub Pages inchangé, R3). `npm run start:api` : `ng serve --configuration api` avec relais `/api` → `http://127.0.0.1:5099` (`proxy.conf.json`), même origine donc cookie `SameSite=Strict` accepté.
+- **`core/http/http-crud.ts`** : `URL_API = '/api'` ; `HttpCrud<T>` (list, get → `undefined` sur 404, `watchAll` partagé, create = POST, update = PUT `/{id}`, delete = DELETE `/{id}`, méthode `ecrire(requete)` pour les écritures spécifiques) ; `RafraichissementDonnees` : toute écriture réussie relance la lecture de **tous** les flux `watchAll` observés (effets en cascade du serveur) ; `ErreurApi` (`message` = `detail` ProblemDetails ou premier message de `errors`, `statut`, `erreurs`) et `versErreurApi(e)` ; statut 0 → « Le serveur est injoignable. Vérifiez votre connexion et réessayez. ».
+- **Contrat `AuthService`** étendu : `modeConnexion` (`selecteur` | `formulaire`), `doitChangerMotDePasse` (signal), `initialiser()` (restaure la session au démarrage, ne doit jamais échouer), `connecter(identifiant, motDePasse)`, `changerMotDePasse(actuel, nouveau)`, `oublierSession()` (401 : oublie l'utilisateur sans appel serveur). `AuthUser.personneId` (mode api) ; `ficheDe` utilise `personneId` quand il est défini, sinon l'e-mail (mode mocks).
+- **Câblage** (`app.config.ts`) fait par l'orchestrateur à la fusion : `MODE_DONNEES === 'api'` → `provideHttpServices()` et `ApiAuthService`, sinon les mocks actuels ; `provideAppInitializer(() => inject(AuthService).initialiser())`.
+
+### 3.2 Correspondances front ↔ API
+- Rôles : `admin` → `['Admin']`, `chef_de_projet` → `['ProjectManager']`, `membre` → `['Member']`. `AuthUser` en mode api : `objectId` = id du compte, `name` = identifiant, `email` = '' , `tenantId` = '', `personneId` = celui du compte.
+- Ressources (contrat B1 §2.4 à §2.6) : `competences`, `profils`, `equipes`, `lieux`, `jours-feries`, `personnes` (avec `?archives=true` pour avoir aussi les archivées : le front filtre lui-même), `projets`, `phases`, `jalons`, `taches`, `baselines`, `rapports-hebdo`, `modeles`, `affectations`, `conges`, `saisies-temps` ; `parametres` (GET / PUT, sans id).
+- Congés : un `update` dont le statut passe à `approuve` appelle `POST /api/conges/{id}/approuver` ; à `refuse`, `POST /api/conges/{id}/refuser { motif }` ; sinon `PUT`.
+- `DonneesDemoService` en mode api : `persistanceDisponible` = vrai ; `reinitialiser()` échoue avec « La réinitialisation des données n'est pas disponible sur le serveur. » (jeu initial côté serveur en B3).
+
+### 3.3 Groupe F1 — Authentification et comptes (duo D1)
+- `ApiAuthService` (`core/auth/api-auth.service.ts`) : `initialiser` (GET `/api/auth/moi`, 401 → non connecté), `connecter` (POST `/api/auth/connexion`), `logout` (POST `/api/auth/deconnexion` puis oubli local, même si l'appel échoue), `changerMotDePasse` (POST `/api/auth/mot-de-passe`, remet `doitChangerMotDePasse` à faux), `availableAccounts` = [], `login` = false, `getAccessToken` = null.
+- Intercepteur : en mode api, pas d'en-têtes `Authorization` ni `X-Fake-User` ; réponse 401 hors `/api/auth/connexion` et `/api/auth/moi` → `oublierSession()` puis `/login?returnUrl=…` ; 403 « Changement de mot de passe obligatoire. » → `/mot-de-passe`. En mode mocks : comportement actuel inchangé.
+- Page `/login` : mode `selecteur` inchangé ; mode `formulaire` : identifiant, mot de passe, bouton « Se connecter », erreurs du serveur affichées (401, 429), retour à `returnUrl`.
+- Page `/mot-de-passe` (garde : connecté) : actuel, nouveau, confirmation ; ≥ 12 caractères, confirmation identique ; si `doitChangerMotDePasse`, message expliquant l'obligation et aucune autre navigation possible (garde sur les autres routes).
+- Écran admin `/parametres/comptes` (garde droit admin) : liste (identifiant, rôle, fiche liée, actif), création (identifiant, mot de passe provisoire ≥ 12, rôle, fiche Personne facultative), modification (rôle, fiche, actif), réinitialisation du mot de passe ; erreurs du serveur (409) affichées. Service `CompteService` (`core/services/compte.service.ts` contrat + `core/http/compte.http-service.ts`) ; en mode mocks, l'entrée de menu est masquée.
+- Menu : « Déconnexion » appelle `logout` ; « Changer mon mot de passe » en mode formulaire.
+
+### 3.4 Groupe F2 — Services de données HTTP (duo D2)
+- Un service HTTP par contrat de `core/services/*` (18), dans `core/http/<ressource>.http-service.ts`, délégant à `HttpCrud` ; `provideHttpServices()` dans `core/http/provide-http-services.ts` (mêmes contrats que `provideMockServices()`).
+- Règles particulières du §3.2 (congés, paramètres, données de démo, personnes archivées).
+
+### 3.5 Critères d'acceptation B2
+| ID | Critère | Vérification |
+|---|---|---|
+| B2-C1 | En mode mocks, rien ne change : 1511 tests existants verts, `npm run build` identique (GitHub Pages). | auto |
+| B2-C2 | `HttpCrud` et les 18 services HTTP appellent les routes et méthodes du contrat, rafraîchissent les flux après écriture et convertissent les erreurs en `ErreurApi`. | auto |
+| B2-C3 | Congés : approbation et refus passent par les routes dédiées ; paramètres en GET/PUT ; données de démo en mode api conformes au §3.2. | auto |
+| B2-C4 | `ApiAuthService` : session restaurée au démarrage, connexion, déconnexion, changement de mot de passe, rôles convertis. | auto |
+| B2-C5 | Intercepteur : 401 → retour à la connexion, 403 changement obligatoire → page mot de passe ; mode mocks inchangé. | auto |
+| B2-C6 | Pages connexion (formulaire), changement de mot de passe (obligation bloquante) et gestion des comptes (admin) conformes au §3.3. | auto |
+| B2-C7 | Lint propre, build `api-production` sans erreur, tous les tests verts. | auto |
+| B2-C8 | Démonstration réelle : front en mode api + API + PostgreSQL de dev : connexion admin, changement obligatoire, création d'un compte, puis parcours de chaque écran (création, modification, suppression) sans erreur console. | manuel (orchestrateur) |

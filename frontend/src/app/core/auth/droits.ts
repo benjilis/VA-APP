@@ -73,8 +73,12 @@ export function estChefDe(projet: Pick<Projet, 'chefDeProjetId'> | null, moi: Pi
   return !!projet && !!moi && projet.chefDeProjetId === moi.id;
 }
 
-/** Fiche Personne de l'utilisateur, rapprochée par e-mail sans tenir compte de la casse. */
-export function ficheDe(user: Pick<AuthUser, 'email'> | null, personnes: Personne[]): Personne | null {
+/**
+ * Fiche Personne de l'utilisateur : par `personneId` quand le compte en porte un (mode api),
+ * sinon rapprochée par e-mail sans tenir compte de la casse (mode mocks).
+ */
+export function ficheDe(user: (Pick<AuthUser, 'email'> & Partial<Pick<AuthUser, 'personneId'>>) | null, personnes: Personne[]): Personne | null {
+  if (user?.personneId !== undefined) return personnes.find((p) => p.id === user.personneId) ?? null;
   const email = user?.email.trim().toLowerCase();
   if (!email) return null;
   return personnes.find((p) => p.email.trim().toLowerCase() === email) ?? null;
