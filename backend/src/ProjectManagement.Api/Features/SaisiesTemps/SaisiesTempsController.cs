@@ -8,7 +8,6 @@ using ProjectManagement.Api.Features.Planning;
 
 namespace ProjectManagement.Api.Features.SaisiesTemps;
 
-[ErreursProblemDetails]
 [Route("api/saisies-temps")]
 public sealed class SaisiesTempsController(AppDbContext db) : ControleurPlanif
 {

@@ -37,6 +37,6 @@ public static class PlanningRegles
 
     /// <summary>Jours ouvrés de la ligne Parametres (valeurs par défaut de l'entité si absente).</summary>
     public static async Task<int[]> JoursOuvresAsync(AppDbContext db, CancellationToken ct) =>
-        (await db.Parametres.AsNoTracking().FirstOrDefaultAsync(p => p.Id == Parametres.IdUnique, ct))?.JoursOuvres
-        ?? new Parametres().JoursOuvres;
+        (await db.Parametres.AsNoTracking().FirstOrDefaultAsync(p => p.Id == Domain.Parametres.IdUnique, ct))?.JoursOuvres
+        ?? new Domain.Parametres().JoursOuvres;
 }

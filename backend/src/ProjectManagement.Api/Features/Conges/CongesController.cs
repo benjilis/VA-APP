@@ -8,7 +8,6 @@ using ProjectManagement.Api.Features.Planning;
 
 namespace ProjectManagement.Api.Features.Conges;
 
-[ErreursProblemDetails]
 [Route("api/conges")]
 public sealed class CongesController(AppDbContext db) : ControleurPlanif
 {

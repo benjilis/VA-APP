@@ -8,7 +8,6 @@ using ProjectManagement.Api.Features.Planning;
 
 namespace ProjectManagement.Api.Features.Affectations;
 
-[ErreursProblemDetails]
 [Route("api/affectations")]
 public sealed class AffectationsController(AppDbContext db) : ControleurPlanif
 {
