@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ProjectManagement.Api.Tests;
 
-public sealed class FakeAuthTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public sealed class FakeAuthTests(TestingFactory factory) : IClassFixture<TestingFactory>
 {
     private sealed record Me(string ObjectId, string TenantId, string Name, string Email, List<string> Roles);
 

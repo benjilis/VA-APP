@@ -169,12 +169,12 @@ Réservé à l'orchestrateur. Source : CAHIER_DES_CHARGES.md.
 | F29-C6 | Modèles de projet (lot 9) | Nom de modèle en double → « Un modèle porte déjà ce nom. ». | auto | | | vérifiée |
 
 <!-- Back-end (docs/CONTRATS-API.md) -->
-| B0-C1 | Back B0 — Socle | `docker compose -f docker-compose.dev.yml up -d` démarre PostgreSQL 17 et le service devient `healthy` ; les données survivent à `down` puis `up` (volume). | auto | | | à faire |
-| B0-C2 | Back B0 — Socle | Le projet API ne référence plus SQLite ; la chaîne de connexion vient de `ConnectionStrings:Default` et peut être surchargée par variable d'environnement. | auto | | | à faire |
-| B0-C3 | Back B0 — Socle | Le schéma contient toutes les tables du §1.3, avec les conventions du §1.2 (snake_case, uuid, date, énumérations en texte, jsonb, `integer[]`, tables de liaison, index d'unicité). | auto | | | à faire |
-| B0-C4 | Back B0 — Socle | Chaque entité fait un aller-retour complet (enregistrer puis relire) sur un vrai PostgreSQL, y compris `DateOnly`, valeurs nullables, énumérations, listes (liaisons), jsonb et tableau. | auto | | | à faire |
-| B0-C5 | Back B0 — Socle | Les unicités du §1.3 sont imposées par la base (doublon → exception de mise à jour). | auto | | | à faire |
-| B0-C6 | Back B0 — Socle | La migration `Initial` s'applique sur une base vide ; avec `Database:MigrerAuDemarrage=true`, l'API démarre sur une base vide et crée le schéma. | auto | | | à faire |
-| B0-C7 | Back B0 — Socle | `GET /api/health` renvoie 200 `{status:"ok", base:"ok"}` base joignable, 503 `{status:"degrade", base:"injoignable"}` base injoignable. | auto | | | à faire |
-| B0-C8 | Back B0 — Socle | Une exception non gérée renvoie un 500 ProblemDetails sans pile hors Development ; une route `/api` inconnue renvoie un 404 ProblemDetails. | auto | | | à faire |
-| B0-C9 | Back B0 — Socle | `dotnet build` sans avertissement, `dotnet format --verify-no-changes` propre, `dotnet test` vert (tests unitaires et d'intégration). | auto | | | à faire |
+| B0-C1 | Back B0 — Socle | `docker compose -f docker-compose.dev.yml up -d` démarre PostgreSQL 17 et le service devient `healthy` ; les données survivent à `down` puis `up` (volume). | auto | | | vérifiée |
+| B0-C2 | Back B0 — Socle | Le projet API ne référence plus SQLite ; la chaîne de connexion vient de `ConnectionStrings:Default` et peut être surchargée par variable d'environnement. | auto | | | vérifiée |
+| B0-C3 | Back B0 — Socle | Le schéma contient toutes les tables du §1.3, avec les conventions du §1.2 (snake_case, uuid, date, énumérations en texte, jsonb, `integer[]`, tables de liaison, index d'unicité). | auto | | | vérifiée |
+| B0-C4 | Back B0 — Socle | Chaque entité fait un aller-retour complet (enregistrer puis relire) sur un vrai PostgreSQL, y compris `DateOnly`, valeurs nullables, énumérations, listes (liaisons), jsonb et tableau. | auto | | | vérifiée |
+| B0-C5 | Back B0 — Socle | Les unicités du §1.3 sont imposées par la base (doublon → exception de mise à jour). | auto | | | vérifiée |
+| B0-C6 | Back B0 — Socle | La migration `Initial` s'applique sur une base vide ; avec `Database:MigrerAuDemarrage=true`, l'API démarre sur une base vide et crée le schéma. | auto | | | vérifiée |
+| B0-C7 | Back B0 — Socle | `GET /api/health` renvoie 200 `{status:"ok", base:"ok"}` base joignable, 503 `{status:"degrade", base:"injoignable"}` base injoignable. | auto | | | vérifiée |
+| B0-C8 | Back B0 — Socle | Une exception non gérée renvoie un 500 ProblemDetails sans pile hors Development ; une route `/api` inconnue renvoie un 404 ProblemDetails. | auto | | | vérifiée |
+| B0-C9 | Back B0 — Socle | `dotnet build` sans avertissement, `dotnet format --verify-no-changes` propre, `dotnet test` vert (tests unitaires et d'intégration). | auto | | | vérifiée |

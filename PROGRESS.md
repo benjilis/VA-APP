@@ -129,3 +129,14 @@ Aucune depuis le plan validé.
 | 2026-11-30 | PostgreSQL en conteneur partout (dev, tests via Testcontainers, prod) | Demande utilisateur ; Docker 25 + Compose v2 présents |
 | 2026-11-30 | snake_case (EFCore.NamingConventions), énumérations en texte, jsonb pour baselines et modèles, `integer[]` pour les jours ouvrés | Lisibilité de la base, fidélité au front |
 | 2026-11-30 | Suppressions en `Restrict` en B0 | Règles de suppression à décider côté métier (B5) |
+
+## Vague B0 terminée (2026-11-30)
+- 17 entités, configuration EF (snake_case, énumérations en texte, jsonb, integer[], liaisons), migration `Initial`, `Database:MigrerAuDemarrage`, `/api/health` avec contrôle de la base, ProblemDetails (500/404), endpoint `/api/test/erreur` en environnement Testing seulement.
+- Vérifié par l'orchestrateur : `dotnet build` 0 avertissement, `dotnet format` propre, `dotnet test` vert (3 unitaires + 75 intégration) **avec le conteneur de dev arrêté** ; B0-C1 vérifié à la main (données conservées après down/up).
+- Décisions : index `lower(email)` / `lower(nom)` ajoutés à la main dans la migration (EF ne modélise pas les index d'expression, à remettre si la migration est régénérée) ; `HistoriqueMigrationsRepository` (API interne Npgsql, EF1001) pour garder les colonnes `MigrationId`/`ProductVersion` malgré le snake_case ; tests unitaires d'authentification passés en environnement Testing (orchestrateur) pour ne plus dépendre de la base de dev.
+
+| Vague | Tâche | Modèle | Tokens | Résultat | Allers-retours |
+|---|---|---|---|---|---|
+| B0 | Scout stack .NET + PostgreSQL | Sonnet | 89 802 | terminé | 0 |
+| B0 | Testeur socle | Sonnet | 151 165 | terminé (rouge) | 0 |
+| B0 | Développeur socle | Sonnet | 171 916 | terminé | 0 |
