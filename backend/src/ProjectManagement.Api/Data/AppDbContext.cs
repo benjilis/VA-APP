@@ -26,6 +26,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<SaisieTemps> SaisiesTemps => Set<SaisieTemps>();
     public DbSet<ModeleProjet> ModelesProjet => Set<ModeleProjet>();
     public DbSet<Parametres> Parametres => Set<Parametres>();
+    public DbSet<Compte> Comptes => Set<Compte>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ProjectManagement.Api.Auth;
 
@@ -46,6 +47,12 @@ public static class AuthentificationPlanif
         services.AddAuthorization();
 
         services.AddHttpContextAccessor();
+
+        // Comptes : hachage, limitation des tentatives (en mémoire), compte par défaut.
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<HachageMotDePasse>();
+        services.AddSingleton<LimiteurConnexion>();
+        services.AddScoped<ComptesParDefaut>();
         return services;
     }
 }

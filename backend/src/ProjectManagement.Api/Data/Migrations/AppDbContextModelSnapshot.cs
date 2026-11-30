@@ -148,6 +148,54 @@ namespace ProjectManagement.Api.Data.Migrations
                     b.ToTable("competences", (string)null);
                 });
 
+            modelBuilder.Entity("ProjectManagement.Api.Domain.Compte", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Actif")
+                        .HasColumnType("boolean")
+                        .HasColumnName("actif");
+
+                    b.Property<DateTimeOffset>("CreeLe")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cree_le");
+
+                    b.Property<bool>("DoitChangerMotDePasse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("doit_changer_mot_de_passe");
+
+                    b.Property<string>("HashMotDePasse")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("hash_mot_de_passe");
+
+                    b.Property<string>("Identifiant")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("identifiant");
+
+                    b.Property<Guid?>("PersonneId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("personne_id");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("role");
+
+                    b.HasKey("Id")
+                        .HasName("pk_comptes");
+
+                    b.HasIndex("PersonneId")
+                        .HasDatabaseName("ix_comptes_personne_id");
+
+                    b.ToTable("comptes", (string)null);
+                });
+
             modelBuilder.Entity("ProjectManagement.Api.Domain.Conge", b =>
                 {
                     b.Property<Guid>("Id")
@@ -806,6 +854,15 @@ namespace ProjectManagement.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_baselines_projets_projet_id");
+                });
+
+            modelBuilder.Entity("ProjectManagement.Api.Domain.Compte", b =>
+                {
+                    b.HasOne("ProjectManagement.Api.Domain.Personne", null)
+                        .WithMany()
+                        .HasForeignKey("PersonneId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_comptes_personnes_personne_id");
                 });
 
             modelBuilder.Entity("ProjectManagement.Api.Domain.Conge", b =>
