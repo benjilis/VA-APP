@@ -192,3 +192,10 @@ Aucune depuis le plan validé.
 | B3 | Conteneurisation | Sonnet | 119 270 | terminé |
 | B3 | Revue de sécurité | Sonnet | 160 150 | terminé |
 | B3 | Correctifs de sécurité | Sonnet | 266 293 | terminé |
+
+## Vagues B2 et B3 terminées (2026-12-01)
+- Fusion des correctifs de sécurité (65eb6aa) : 617 + 10 tests back verts (deux échecs nocturnes dus à la mise en veille de la machine, verts à la relance).
+- Essai `docker compose up -d --build` complet (projet `planif-essai`, base vierge) : jeu de démo chargé, comptes de démo créés, accueil et `/api/health` via Nginx, en-têtes de sécurité, connexion admin → changement imposé → planning rempli ; puis `down -v`.
+- Contrôle Haiku : lint OK, builds maquette et api-production OK, 1757 tests front et 627 back verts, 0 vulnérabilité npm et NuGet, aucun `.env` versionné.
+- TRACE : B2-C1..C8 et B3-C1..C5 vérifiés.
+- Reste : décisions métier ouvertes (périmètre des chefs, auto-approbation, CSRF même site, changement de mot de passe des comptes créés par l'admin), validation par l'utilisateur, push (déploie la maquette Pages, inchangée).
