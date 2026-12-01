@@ -11,4 +11,9 @@ public sealed class Compte
     public bool Actif { get; set; } = true;
     public bool DoitChangerMotDePasse { get; set; }
     public DateTimeOffset CreeLe { get; set; } = DateTimeOffset.UtcNow;
+
+    /// <summary>Change à chaque modification des droits ou du mot de passe : invalide les sessions ouvertes (claim <c>stamp</c> du cookie).</summary>
+    public Guid SecurityStamp { get; set; } = Guid.NewGuid();
+
+    public void RenouvelerStamp() => SecurityStamp = Guid.NewGuid();
 }

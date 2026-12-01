@@ -51,7 +51,8 @@ public sealed class CongesController(AppDbContext db) : ControleurPlanif
         var conflit = await ChevauchementAsync(dto, null, ct);
         if (conflit is not null) return conflit;
 
-        var c = new Conge { Id = dto.Id == Guid.Empty ? Guid.NewGuid() : dto.Id, Statut = StatutConge.EnAttente };
+        var id = dto.Id == Guid.Empty || await db.Conges.AnyAsync(x => x.Id == dto.Id, ct) ? Guid.NewGuid() : dto.Id;
+        var c = new Conge { Id = id, Statut = StatutConge.EnAttente };
         dto.Appliquer(c);
         db.Conges.Add(c);
         await db.SaveChangesAsync(ct);
@@ -69,6 +70,12 @@ public sealed class CongesController(AppDbContext db) : ControleurPlanif
         if (invalide is not null) return invalide;
         var conflit = await ChevauchementAsync(dto, id, ct);
         if (conflit is not null) return conflit;
+
+        if (CongesRegles.DoitRepasserEnAttente(c, dto, Peut(ActionDroit.ApprouverConges)))
+        {
+            c.Statut = StatutConge.EnAttente;
+            c.MotifRefus = null;
+        }
 
         dto.Appliquer(c);
         await db.SaveChangesAsync(ct);
@@ -111,6 +118,10 @@ public sealed class CongesController(AppDbContext db) : ControleurPlanif
     private async Task<ActionResult?> ValiderAsync(CongeDto dto, CancellationToken ct)
     {
         var erreurs = new Dictionary<string, string>();
+        if (!PlanningRegles.DateDansBornes(dto.DateDebut)) erreurs["dateDebut"] = PlanningRegles.MessageDateHorsBornes;
+        if (!PlanningRegles.DateDansBornes(dto.DateFin)) erreurs["dateFin"] = PlanningRegles.MessageDateHorsBornes;
+        if (!PlanningRegles.EnumDefinie(dto.Type)) erreurs["type"] = PlanningRegles.MessageValeurInconnue;
+        if (erreurs.Count > 0) return Invalide(erreurs); // avant tout parcours de la période
         if (!PlanningRegles.FinValide(dto.DateDebut, dto.DateFin)) erreurs["dateFin"] = PlanningRegles.MessageFinAvantDebut;
         else if (!PlanningRegles.ContientUnJourOuvre(dto.DateDebut, dto.DateFin, await PlanningRegles.JoursOuvresAsync(db, ct)))
             erreurs["dateDebut"] = CongesRegles.MessageSansJourOuvre;

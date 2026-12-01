@@ -46,6 +46,13 @@ public sealed class ComptesParDefaut(AppDbContext db, IConfiguration configurati
             return;
         }
 
+        // Hors développement et tests, le mot de passe initial respecte la même règle que les autres (12 à 128 caractères).
+        if (!environnement.IsDevelopment() && !environnement.IsEnvironment("Testing")
+            && Features.Comptes.ComptesRegles.ErreurMotDePasse(motDePasse) is not null)
+        {
+            throw new InvalidOperationException($"Le mot de passe du compte administrateur par défaut (« {CleMotDePasse} ») doit contenir au moins 12 caractères et au plus 128.");
+        }
+
         var identifiant = configuration["ComptesParDefaut:Admin:Identifiant"];
         var compte = new Compte
         {

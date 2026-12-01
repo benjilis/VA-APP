@@ -159,3 +159,36 @@ Aucune depuis le plan validé.
 | B1 | Développeur D3 | Sonnet | 186 042 | terminé | 1 (réseau) |
 | B1 | Développeur D4 | Sonnet | 151 888 | terminé | 0 |
 | B1 | Contrôle mécanique | Haiku | 73 089 | terminé | 0 |
+
+## Vague B2 terminée et B3 presque terminée (2026-11-30, fin de journée)
+
+### Où on en est
+- **B2 (front branché sur l'API)** : fusionné. Mode `mocks` par défaut (GitHub Pages inchangé), mode `api` via `npm run start:api` (relais `/api` → `127.0.0.1:5099`). 18 services HTTP, connexion par formulaire, mot de passe obligatoire, écran Comptes (admin), redirection sur 401 / 403. 1757 tests front verts.
+- **Parcours réel vérifié dans le navigateur** (front `api` + API + PostgreSQL de dev avec jeu de démo) : connexion admin, planning, projets, fiche projet (Plan, Gantt), modification de projet, approbation de congé, saisie des temps, rapports, comptes (lier une fiche, créer un compte), connexion en membre (menus et montants masqués). Bug corrigé : Temps, formulaire de congé et « Mon planning » cherchaient la fiche par e-mail (ad3c9e9).
+- **B3** :
+  - jeu de démo chargé par le serveur au premier démarrage (12 personnes, 6 projets, dates relatives ; comptes `camille` / `bob` si `MOT_DE_PASSE_COMPTES_DEMO`) — fusionné ;
+  - conteneurs (`backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml`, `docs/INSTALLATION.md`) — fusionnés, essai `compose up` fait par l'agent (sans jeu de démo à ce moment-là) ;
+  - revue de sécurité : 0 critique, 4 élevés + 1 moyen corrigés (sessions invalidées au changement de compte, limitation par IP, bornes d'entrée, énumérations, congé modifié → repasse en attente, journaux de sécurité, en-têtes) — **fusion en cours** (conflit `Program.cs` résolu, tests back en cours, merge pas encore commité).
+
+### Base de dev (conteneur `vicentapp-postgres-1`)
+- Compte `admin` (mot de passe de dev de `appsettings.Development.json`), lié à la fiche « Alice Admin » ; compte membre `bob` créé pendant le parcours.
+
+### Reste à faire
+1. Finir la fusion sécurité : tests back verts → commit du merge.
+2. Contrôle Haiku final (front + back).
+3. Essai complet `docker compose up -d` sur base vierge avec jeu de démo (B3-C3), puis `down -v`.
+4. TRACE : critères B2-C1..C8 et B3-C1..C5.
+5. Décisions métier laissées ouvertes : périmètre des chefs (congés maladie visibles), auto-approbation d'un chef, CSRF « même site », compte créé par l'admin sans changement obligatoire.
+6. Pousser sur GitHub (déclenche le déploiement Pages, qui reste en mode maquette).
+
+| Vague | Agent | Modèle | Tokens | Statut |
+|---|---|---|---|---|
+| B2 | Testeur auth front | Sonnet | 159 549 | terminé |
+| B2 | Développeur auth front | Sonnet | 180 993 | terminé |
+| B2 | Testeur services HTTP | Sonnet | 118 330 | terminé |
+| B2 | Développeur services HTTP | Sonnet | 102 866 | terminé |
+| B3 | Testeur jeu de démo | Sonnet | 146 526 | terminé |
+| B3 | Développeur jeu de démo | Sonnet | 157 055 | terminé (2 tests corrigés par l'orchestrateur) |
+| B3 | Conteneurisation | Sonnet | 119 270 | terminé |
+| B3 | Revue de sécurité | Sonnet | 160 150 | terminé |
+| B3 | Correctifs de sécurité | Sonnet | 266 293 | terminé |

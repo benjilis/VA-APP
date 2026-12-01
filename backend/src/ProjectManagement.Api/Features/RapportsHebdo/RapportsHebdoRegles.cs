@@ -1,3 +1,4 @@
+using ProjectManagement.Api.Features.Planning;
 using ProjectManagement.Api.Features.Projets;
 
 namespace ProjectManagement.Api.Features.RapportsHebdo;
@@ -12,7 +13,8 @@ public static class RapportsHebdoRegles
     public static Dictionary<string, string> Valider(RapportHebdoDto r)
     {
         var erreurs = new Dictionary<string, string>();
-        if (!EstLundi(r.Semaine)) erreurs["semaine"] = MessageSemaine;
+        if (!PlanningRegles.DateDansBornes(r.Semaine)) erreurs["semaine"] = PlanningRegles.MessageDateHorsBornes;
+        else if (!EstLundi(r.Semaine)) erreurs["semaine"] = MessageSemaine;
         ProjetsRegles.ValiderTexteLong(r.Risques, "risques", erreurs);
         ProjetsRegles.ValiderTexteLong(r.Actions, "actions", erreurs);
         return erreurs;

@@ -1,4 +1,5 @@
 using ProjectManagement.Api.Domain;
+using ProjectManagement.Api.Features.Planning;
 
 namespace ProjectManagement.Api.Features.Projets;
 
@@ -28,9 +29,12 @@ public static class ProjetsRegles
         if (texte is { Length: > LongueurNoteMax }) erreurs[champ] = "Ce champ ne doit pas dépasser 2000 caractères.";
     }
 
+    /// <summary>Dates dans les bornes 2000-2100 (vérifiées avant toute boucle sur la période) puis fin ≥ début.</summary>
     public static void ValiderDates(DateOnly debut, DateOnly fin, IDictionary<string, string> erreurs)
     {
-        if (!DatesValides(debut, fin)) erreurs["dateFin"] = MessageDates;
+        if (!PlanningRegles.DateDansBornes(debut)) erreurs["dateDebut"] = PlanningRegles.MessageDateHorsBornes;
+        if (!PlanningRegles.DateDansBornes(fin)) erreurs["dateFin"] = PlanningRegles.MessageDateHorsBornes;
+        else if (!DatesValides(debut, fin) && !erreurs.ContainsKey("dateDebut")) erreurs["dateFin"] = MessageDates;
     }
 
     /// <summary>Type « aucun » : budget enregistré à 0.</summary>
@@ -45,6 +49,9 @@ public static class ProjetsRegles
         ValiderTexteLong(p.Description, "description", erreurs);
         ValiderDates(p.DateDebut, p.DateFin, erreurs);
         if (p.Budget is < 0) erreurs["budget"] = "Le budget ne peut pas être négatif.";
+        else if (p.Budget > PlanningRegles.MontantMax) erreurs["budget"] = PlanningRegles.MessageMontantMax;
+        if (!PlanningRegles.EnumDefinie(p.Statut)) erreurs["statut"] = PlanningRegles.MessageValeurInconnue;
+        if (!PlanningRegles.EnumDefinie(p.TypeBudget)) erreurs["typeBudget"] = PlanningRegles.MessageValeurInconnue;
         return erreurs;
     }
 

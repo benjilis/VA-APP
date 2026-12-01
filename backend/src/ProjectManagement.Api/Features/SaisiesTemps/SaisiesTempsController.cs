@@ -63,7 +63,8 @@ public sealed class SaisiesTempsController(AppDbContext db) : ControleurPlanif
             return SaisieTempsDto.Depuis(doublon);
         }
 
-        var s = new SaisieTemps { Id = dto.Id == Guid.Empty ? Guid.NewGuid() : dto.Id };
+        var id = dto.Id == Guid.Empty || await db.SaisiesTemps.AnyAsync(x => x.Id == dto.Id, ct) ? Guid.NewGuid() : dto.Id;
+        var s = new SaisieTemps { Id = id };
         dto.Appliquer(s);
         db.SaisiesTemps.Add(s);
         await db.SaveChangesAsync(ct);
@@ -104,8 +105,15 @@ public sealed class SaisiesTempsController(AppDbContext db) : ControleurPlanif
         if (!SaisiesTempsRegles.HeuresValides(dto.Heures)) erreurs["heures"] = SaisiesTempsRegles.MessageHeures;
         if (!await db.Personnes.AnyAsync(p => p.Id == dto.PersonneId, ct)) erreurs["personneId"] = "La personne est introuvable.";
         if (!await db.Projets.AnyAsync(p => p.Id == dto.ProjetId, ct)) erreurs["projetId"] = "Le projet est introuvable.";
-        if (dto.AffectationId is not null && !await db.Affectations.AnyAsync(a => a.Id == dto.AffectationId, ct))
-            erreurs["affectationId"] = "L'affectation est introuvable.";
+        if (!PlanningRegles.DateDansBornes(dto.Date)) erreurs["date"] = PlanningRegles.MessageDateHorsBornes;
+        if (dto.AffectationId is not null)
+        {
+            var affectation = await db.Affectations.AsNoTracking().Where(a => a.Id == dto.AffectationId)
+                .Select(a => new { a.PersonneId, a.ProjetId }).FirstOrDefaultAsync(ct);
+            if (affectation is null) erreurs["affectationId"] = "L'affectation est introuvable.";
+            else if (affectation.PersonneId != dto.PersonneId || affectation.ProjetId != dto.ProjetId)
+                erreurs["affectationId"] = SaisiesTempsRegles.MessageAffectationIncoherente;
+        }
         return erreurs.Count > 0 ? Invalide(erreurs) : null;
     }
 

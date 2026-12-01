@@ -12,6 +12,22 @@ public static class PlanningRegles
     public const int LongueurNom = 200;
     public const int LongueurNote = 2000;
 
+    public const decimal MontantMax = 99_999_999.99m;
+    public const string MessageMontantMax = "Saisissez une valeur inférieure ou égale à 99 999 999,99.";
+    public const string MessageDateHorsBornes = "Saisissez une date entre 2000 et 2100.";
+    public const string MessageValeurInconnue = "Valeur inconnue.";
+    public static readonly DateOnly DateMin = new(2000, 1, 1);
+    public static readonly DateOnly DateMax = new(2100, 12, 31);
+
+    /// <summary>Date comprise entre le 1er janvier 2000 et le 31 décembre 2100.</summary>
+    public static bool DateDansBornes(DateOnly date) => date >= DateMin && date <= DateMax;
+
+    /// <summary>Valeur définie de l'énumération (refuse tout entier hors des valeurs connues).</summary>
+    public static bool EnumDefinie<TEnum>(TEnum valeur) where TEnum : struct, Enum => Enum.IsDefined(valeur);
+
+    /// <summary>Montant ou nombre d'heures dans [0, <see cref="MontantMax"/>] (colonnes numeric(10,2)).</summary>
+    public static bool MontantValide(decimal valeur) => valeur >= 0 && valeur <= MontantMax;
+
     /// <summary>Vrai si la valeur est un multiple de 0,25.</summary>
     public static bool EstUnMultipleDeQuart(decimal valeur) => valeur * 4 == decimal.Truncate(valeur * 4);
 

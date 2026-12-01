@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using ProjectManagement.Api.Auth;
 using ProjectManagement.Api.Data;
@@ -13,21 +14,40 @@ namespace ProjectManagement.Api.Features.Auth;
 
 /// <summary>Connexion, déconnexion, session courante et changement de mot de passe (contrat B1 §2.3).</summary>
 [Route("api/auth")]
-public sealed class AuthController(AppDbContext db, HachageMotDePasse hachage, LimiteurConnexion limiteur) : ControleurPlanif
+public sealed class AuthController(AppDbContext db, HachageMotDePasse hachage, LimiteurConnexion limiteur, TimeProvider horloge,
+    ILogger<AuthController> journal) : ControleurPlanif
 {
+    public const string PolitiqueLimiteConnexion = "connexion";
+    public const int LongueurMaximaleIdentifiant = 100;
+    public const int LongueurMaximaleMotDePasseConnexion = 256;
+
     private const string MessageEchec = "Identifiant ou mot de passe incorrect.";
     private const string MessageTropDeTentatives = "Trop de tentatives. Réessayez dans quelques minutes.";
     private const string MessageActuelFaux = "Mot de passe actuel incorrect.";
 
     [HttpPost("connexion")]
     [AllowAnonymous]
+    [RequestSizeLimit(4096)]
+    [EnableRateLimiting(PolitiqueLimiteConnexion)]
     public async Task<ActionResult<SessionDto>> Connexion([FromBody] ConnexionRequete requete, CancellationToken annulation)
     {
         var identifiant = (requete.Identifiant ?? "").Trim();
         var motDePasse = requete.MotDePasse ?? "";
+        var ip = JournalSecurite.Ip(HttpContext);
 
-        if (limiteur.EstBloque(identifiant))
+        // Refus anticipé : ni hachage coûteux, ni échec compté (évite le remplissage du limiteur).
+        if (identifiant.Length > LongueurMaximaleIdentifiant || motDePasse.Length > LongueurMaximaleMotDePasseConnexion)
         {
+            journal.LogWarning("Échec de connexion : identifiant ou mot de passe trop long, depuis {Ip}.", ip);
+            return Problem(detail: MessageEchec, statusCode: StatusCodes.Status401Unauthorized, title: "Non autorisé");
+        }
+
+        var nomJournal = JournalSecurite.Nettoyer(identifiant);
+
+        // La tentative est réservée avant la vérification : des requêtes simultanées ne dépassent pas le plafond.
+        if (!limiteur.TenterReserver(identifiant))
+        {
+            journal.LogWarning("Connexion refusée : identifiant « {Identifiant} » verrouillé (trop de tentatives), depuis {Ip}.", nomJournal, ip);
             return Problem(detail: MessageTropDeTentatives, statusCode: StatusCodes.Status429TooManyRequests, title: "Trop de tentatives");
         }
 
@@ -45,12 +65,13 @@ public sealed class AuthController(AppDbContext db, HachageMotDePasse hachage, L
 
         if (!valide || compte is null)
         {
-            limiteur.EnregistrerEchec(identifiant);
+            journal.LogWarning("Échec de connexion pour l'identifiant « {Identifiant} » depuis {Ip}.", nomJournal, ip);
             return Problem(detail: MessageEchec, statusCode: StatusCodes.Status401Unauthorized, title: "Non autorisé");
         }
 
         limiteur.Reinitialiser(identifiant);
         await EmettreCookieAsync(compte, doitChanger: compte.DoitChangerMotDePasse);
+        journal.LogInformation("Connexion réussie pour l'identifiant « {Identifiant} » depuis {Ip}.", JournalSecurite.Nettoyer(compte.Identifiant), ip);
         return Ok(VersSession(compte));
     }
 
@@ -83,20 +104,29 @@ public sealed class AuthController(AppDbContext db, HachageMotDePasse hachage, L
             return Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Non autorisé");
         }
 
+        var nomJournal = JournalSecurite.Nettoyer(compte.Identifiant);
         if (!hachage.Verifier(compte, requete.Actuel ?? ""))
         {
+            journal.LogWarning("Changement de mot de passe refusé (mot de passe actuel incorrect) pour « {Identifiant} » depuis {Ip}.", nomJournal, JournalSecurite.Ip(HttpContext));
             return Invalide("actuel", MessageActuelFaux);
         }
 
-        if (!ComptesRegles.MotDePasseAssezLong(requete.Nouveau))
+        if (ComptesRegles.ErreurMotDePasse(requete.Nouveau) is { } erreur)
         {
-            return Invalide("nouveau", ComptesRegles.MessageMotDePasseCourt);
+            return Invalide("nouveau", erreur);
+        }
+
+        if (requete.Nouveau == requete.Actuel)
+        {
+            return Invalide("nouveau", ComptesRegles.MessageMotDePasseIdentique);
         }
 
         compte.HashMotDePasse = hachage.Hacher(requete.Nouveau!);
         compte.DoitChangerMotDePasse = false;
+        compte.RenouvelerStamp(); // coupe les autres sessions ; la sienne est réémise ci-dessous
         await db.SaveChangesAsync(annulation);
         await EmettreCookieAsync(compte, doitChanger: false);
+        journal.LogInformation("Mot de passe changé par « {Identifiant} » depuis {Ip}.", nomJournal, JournalSecurite.Ip(HttpContext));
         return NoContent();
     }
 
@@ -114,11 +144,12 @@ public sealed class AuthController(AppDbContext db, HachageMotDePasse hachage, L
             new(ClaimTypes.Name, compte.Identifiant),
             new(ClaimTypes.Role, Roles.VersTexte(Roles.DepuisTexte(compte.Role))),
             new(ClaimsPlanif.DoitChangerMotDePasse, doitChanger ? "true" : "false"),
+            new(ClaimsPlanif.Stamp, compte.SecurityStamp.ToString()),
         };
         if (compte.PersonneId is { } personneId) claims.Add(new Claim(ClaimsPlanif.PersonneId, personneId.ToString()));
 
         var identite = new ClaimsIdentity(claims, AuthentificationPlanif.SchemaCookie, ClaimTypes.Name, ClaimTypes.Role);
-        return HttpContext.SignInAsync(AuthentificationPlanif.SchemaCookie, new ClaimsPrincipal(identite));
+        return HttpContext.SignInAsync(AuthentificationPlanif.SchemaCookie, new ClaimsPrincipal(identite), ValidationSession.NouvellesProprietes(horloge.GetUtcNow()));
     }
 
     private static SessionDto VersSession(Compte c) => new(c.Id, c.Identifiant, c.Role, c.PersonneId, c.DoitChangerMotDePasse);
